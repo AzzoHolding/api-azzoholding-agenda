@@ -58,6 +58,8 @@ import br.com.phdigitalcode.azzo.agenda.pro.util.NumericUtil;
 @Service
 public class ServicoPublicBooking {
 
+  private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(ServicoPublicBooking.class);
+
   private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
   private static final ZoneId ZONE_BR = ZoneId.of("America/Sao_Paulo");
 
@@ -467,9 +469,13 @@ public class ServicoPublicBooking {
     if (cupom != null) resp.discountValue = descontoDoCupom;
     if (contasDaCliente != null) {
       try {
+        // O link usa JDBC (ve so o que ja foi para o banco): sem o flush os itens do agendamento ainda estao so na
+        // memoria da transacao e a conferencia de pendencias achava que nao havia servico, logo nenhuma exigencia.
+        agendamentoItemRepository.flush();
         resp.linkDocumentos = contasDaCliente.linkParaAgendamentoOnline(tenant.getId(), cliente.getId(), agendamento.getId());
       } catch (Exception e) {
-        // O link e uma ajuda: falhar aqui nao desfaz o agendamento.
+        // O link e uma ajuda: falhar aqui nao desfaz o agendamento, mas a causa fica no log.
+        LOG.warn("Link da area da cliente nao gerado para o agendamento {}: {}", agendamento.getId(), e.toString());
       }
     }
 
