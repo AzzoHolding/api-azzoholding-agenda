@@ -247,7 +247,10 @@ public class ProfissionalService {
     ProfissionalResponse before = toResponse(p);
     // Fidelidade ao original: email/telefone do profissional NAO sao alterados no update
     // (ServicoProfissionais.atualizar sobrescreve req.email/req.phone com os valores atuais).
-    req.email = p.getEmail();
+    // Unica excecao: quem foi cadastrado ANTES de o e-mail ser obrigatorio e esta sem ele preenche agora.
+    if (p.getEmail() != null && !p.getEmail().isBlank()) {
+      req.email = p.getEmail();
+    }
     req.phone = p.getPhone();
     boolean estavaAtivo = p.isActive();
     exigirSemAgendamentosFuturosAoDesativar(estavaAtivo, req.isActive, p.getId());
