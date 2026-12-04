@@ -268,8 +268,14 @@ public class ClienteService {
     String telefone =
         br.com.phdigitalcode.azzo.agenda.pro.util.TelefoneBr.normalizarSeMudou(req.phone, c.getPhone());
     if (telefone == null || telefone.isBlank()) return;
-    clienteRepository.findFirstByTenantIdAndPhone(tenantId, telefone)
+    // O mesmo numero com e sem o 55 (como o WhatsApp grava) e o mesmo telefone: confere as duas formas.
+    String semDdi = telefone.startsWith("55") && telefone.length() > 11 ? telefone.substring(2) : telefone;
+    String comDdi = telefone.length() <= 11 ? "55" + telefone : telefone;
+    java.util.stream.Stream.of(semDdi, comDdi).distinct()
+        .map(forma -> clienteRepository.findFirstByTenantIdAndPhone(tenantId, forma))
+        .flatMap(java.util.Optional::stream)
         .filter(outro -> !outro.getId().equals(c.getId()))
+        .findFirst()
         .ifPresent(outro -> {
           throw new ApiClientErrorException(
               "Já existe um cliente com este telefone: " + outro.getName()

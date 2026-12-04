@@ -108,4 +108,26 @@ class ClienteServiceTelefoneRepetidoTest {
     verify(clienteRepository, never()).save(any());
     assertThat(joana.getPhone()).isEqualTo("11988887777");
   }
+
+  @Test
+  @DisplayName("o mesmo numero com o 55 na frente e o mesmo telefone: recusa com 409")
+  void criarComDdiDoMesmoNumeroRecusa() {
+    when(clienteRepository.findFirstByTenantIdAndPhone(tenantId, "11999990000")).thenReturn(Optional.of(marina));
+
+    assertThatThrownBy(() -> service.criar(pedido("Marina 55", "5511999990000")))
+        .isInstanceOf(ApiClientErrorException.class)
+        .satisfies(e -> assertThat(((ApiClientErrorException) e).getStatus()).isEqualTo(409));
+    verify(clienteRepository, never()).save(any());
+  }
+
+  @Test
+  @DisplayName("o mesmo numero sem o 55 quando o gravado tem 55: recusa com 409")
+  void criarSemDdiQuandoGravadoTemDdiRecusa() {
+    marina.setPhone("5511999990000");
+    when(clienteRepository.findFirstByTenantIdAndPhone(tenantId, "5511999990000")).thenReturn(Optional.of(marina));
+
+    assertThatThrownBy(() -> service.criar(pedido("Marina sem 55", "11999990000")))
+        .isInstanceOf(ApiClientErrorException.class)
+        .satisfies(e -> assertThat(((ApiClientErrorException) e).getStatus()).isEqualTo(409));
+  }
 }
