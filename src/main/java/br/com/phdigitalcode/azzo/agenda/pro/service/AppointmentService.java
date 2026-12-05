@@ -253,7 +253,12 @@ public class AppointmentService {
       ocupados.add(new TimeRange(trecho[0], trecho[1]));
     }
     List<TimeRange> busyRanges = mergeRanges(ocupados);
-    List<TimeRange> blockedRanges = mergeRanges(expandirComBuffer(busyRanges, bufferMinutes));
+    List<TimeRange> bloqueados = new ArrayList<>(expandirComBuffer(busyRanges, bufferMinutes));
+    // A pausa do salao (almoco) nao leva buffer: o horario vale ate ela comecar.
+    tenantOperationalSettingsService
+        .pausaDoDia(tenantId, date)
+        .ifPresent(pausa -> bloqueados.add(new TimeRange(pausa[0], pausa[1])));
+    List<TimeRange> blockedRanges = mergeRanges(bloqueados);
     List<TimeRange> freeRanges = calculateFreeRanges(workingRanges, blockedRanges);
 
     return new SchedulingContext(

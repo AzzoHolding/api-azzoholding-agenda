@@ -74,6 +74,13 @@ public class Agendamento {
   @Column(name = "cupom_id")
   private java.util.UUID cupomId;
 
+  /**
+   * Quando a equipe marcou "Compareceu" (V190). Tira o atendimento da faixa "Presenca a confirmar" sem mexer no status:
+   * concluir o atendimento continua sendo da comanda (comissao e pontos nascem la).
+   */
+  @Column(name = "presenca_confirmada_em")
+  private Instant presencaConfirmadaEm;
+
   @OneToMany(fetch = FetchType.EAGER, cascade = CascadeType.ALL, orphanRemoval = true)
   @JoinColumn(name = "appointment_id", referencedColumnName = "id")
   private List<AgendamentoItem> items = new ArrayList<>();

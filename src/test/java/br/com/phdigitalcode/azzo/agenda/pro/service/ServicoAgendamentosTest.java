@@ -1257,6 +1257,37 @@ class ServicoAgendamentosTest {
     }
 
     @Test
+    @DisplayName("presenca confirmada em agendamento ja CONFIRMED grava a presenca e nao muda o status")
+    void presencaEmConfirmedGravaAPresencaSemMudarStatus() {
+      Agendamento a =
+          agendamentoExistente(StatusAgendamento.CONFIRMED, LocalDate.now(ZONE_BR).minusDays(1), "10:00", "10:30");
+      when(agendamentoRepository.findByIdAndTenantId(a.getId(), tenantId)).thenReturn(Optional.of(a));
+      lenient().when(clienteRepository.findByIdAndTenantId(clientId, tenantId)).thenReturn(Optional.empty());
+      lenient()
+          .when(profissionalRepository.findByIdAndTenantId(professionalId, tenantId))
+          .thenReturn(Optional.empty());
+      lenient().when(servicoRepository.findByIdAndTenantId(serviceId, tenantId)).thenReturn(Optional.empty());
+
+      service.registrarPresenca(a.getId(), true);
+
+      assertThat(a.getStatus()).isEqualTo(StatusAgendamento.CONFIRMED);
+      assertThat(a.getPresencaConfirmadaEm()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("a fila de confirmacao nao lista quem ja teve a presenca confirmada")
+    void filaNaoListaQuemJaTeveAPresencaConfirmada() {
+      Agendamento a =
+          agendamentoExistente(StatusAgendamento.CONFIRMED, LocalDate.now(ZONE_BR).minusDays(1), "10:00", "10:30");
+      a.setPresencaConfirmadaEm(java.time.Instant.now());
+      when(agendamentoRepository.listPendingAttendanceCandidates(
+              eq(tenantId), anyList(), any(LocalDate.class), any(Pageable.class)))
+          .thenReturn(List.of(a));
+
+      assertThat(service.listarPendentesConfirmacaoPresenca()).isEmpty();
+    }
+
+    @Test
     @DisplayName("profissional nao pode marcar presenca em agendamento de outro profissional")
     void profissionalSoMarcaOProprioAgendamento() {
       Agendamento a = agendamentoExistente(StatusAgendamento.PENDING, LocalDate.now(ZONE_BR), "10:00", "10:30");

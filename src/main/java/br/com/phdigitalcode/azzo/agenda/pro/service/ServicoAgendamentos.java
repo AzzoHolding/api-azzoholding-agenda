@@ -886,6 +886,7 @@ public class ServicoAgendamentos {
                     return false;
                   }
                 })
+            .filter(a -> a.getPresencaConfirmadaEm() == null)
             .filter(a -> filtro == null || filtro.equals(a.getProfessionalId()))
             .toList();
 
@@ -909,7 +910,9 @@ public class ServicoAgendamentos {
         StatusAgendamento.validarTransicao(a.getStatus(), StatusAgendamento.CONFIRMED);
         a.setStatus(StatusAgendamento.CONFIRMED);
       }
-      // se ja CONFIRMED, nenhuma acao de status
+      // se ja CONFIRMED, nenhuma acao de status: a presenca fica registrada (V190) e o atendimento sai da faixa
+      // "Presenca a confirmar"; concluir o atendimento e da comanda.
+      a.setPresencaConfirmadaEm(Instant.now());
     } else {
       StatusAgendamento.validarTransicao(a.getStatus(), StatusAgendamento.NO_SHOW);
       validarNoShowPermitido(a, StatusAgendamento.NO_SHOW);

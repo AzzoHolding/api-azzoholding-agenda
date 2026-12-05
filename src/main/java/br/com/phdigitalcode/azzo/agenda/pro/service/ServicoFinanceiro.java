@@ -532,11 +532,6 @@ public class ServicoFinanceiro {
     }
     String justificativa = "Conciliação de " + rotuloDaJanela(janela);
     UUID idDaConciliacao = UUID.randomUUID();
-    pendentes.forEach(
-        t ->
-            aplicarConciliacao(
-                tenantId, t, StatusConciliacao.RECONCILED, justificativa, null, idDaConciliacao));
-
     PeriodoDeConciliacao conciliacao = new PeriodoDeConciliacao();
     conciliacao.setId(idDaConciliacao);
     conciliacao.setTenantId(tenantId);
@@ -548,7 +543,13 @@ public class ServicoFinanceiro {
         lancamentosDaJanela(tenantId, StatusConciliacao.DIVERGENT, janela).size());
     conciliacao.setCreatedBy(authenticatedUser.idOuNulo());
     conciliacao.setCreatedAt(Instant.now());
-    periodoDeConciliacaoRepository.save(conciliacao);
+    // A linha do periodo precisa existir antes: os lancamentos a referenciam por chave estrangeira
+    // e o Hibernate descarregaria os UPDATEs dos lancamentos antes do INSERT do periodo.
+    periodoDeConciliacaoRepository.saveAndFlush(conciliacao);
+    pendentes.forEach(
+        t ->
+            aplicarConciliacao(
+                tenantId, t, StatusConciliacao.RECONCILED, justificativa, null, idDaConciliacao));
 
     ConciliacaoDoPeriodoResponse resposta = toResponse(conciliacao);
     resposta.period = periodo.trim();
