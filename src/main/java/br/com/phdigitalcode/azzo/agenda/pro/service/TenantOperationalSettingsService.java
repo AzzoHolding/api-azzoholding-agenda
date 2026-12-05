@@ -294,6 +294,22 @@ public class TenantOperationalSettingsService {
   }
 
   /**
+   * Pausa (almoco) do dia, quando o salao tem uma valida na tabela de horarios. O motor de horarios
+   * livres a desconta; sem ela, a tela oferecia horarios que a criacao do agendamento recusava.
+   */
+  public Optional<LocalTime[]> pausaDoDia(UUID tenantId, LocalDate date) {
+    if (tenantId == null || date == null) return Optional.empty();
+    return findBusinessHoursByTenantAndDay(tenantId, date.getDayOfWeek().name())
+        .filter(TenantBusinessHours::isEnabled)
+        .filter(
+            h ->
+                h.getBreakStart() != null
+                    && h.getBreakEnd() != null
+                    && h.getBreakStart().isBefore(h.getBreakEnd()))
+        .map(h -> new LocalTime[] {h.getBreakStart(), h.getBreakEnd()});
+  }
+
+  /**
    * {@code protected} no original para permitir sobrescrita em teste — mantido, embora aqui a
    * consulta ja seja injetavel pelo repositorio.
    */

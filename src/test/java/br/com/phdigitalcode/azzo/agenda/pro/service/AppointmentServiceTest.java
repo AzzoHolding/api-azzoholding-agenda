@@ -147,6 +147,31 @@ class AppointmentServiceTest {
   }
 
   @Test
+  @DisplayName("a pausa do salao nao oferece horario que comece nela nem que entre nela")
+  void pausaDoSalaoNaoEhOferecida() {
+    janelaSalao("09:00", "19:00");
+    profissionalExiste();
+    when(profissionalWorkingHourRepository.listByProfessional(tenantId, professionalId))
+        .thenReturn(List.of());
+    when(tenantOperationalSettingsService.pausaDoDia(tenantId, DATA))
+        .thenReturn(Optional.of(new LocalTime[] {LocalTime.of(12, 0), LocalTime.of(13, 0)}));
+
+    List<TimeSlotResponse> slots = service.findAvailableSlots(tenantId, professionalId, DATA, 30, 0);
+
+    assertThat(slots).isNotEmpty();
+    assertThat(slots)
+        .allSatisfy(
+            slot ->
+                assertThat(
+                        slot.endTime.isAfter(LocalTime.of(12, 0))
+                            && slot.startTime.isBefore(LocalTime.of(13, 0)))
+                    .as("horario %s-%s invade a pausa", slot.startTime, slot.endTime)
+                    .isFalse());
+    assertThat(slots).anyMatch(slot -> slot.startTime.equals(LocalTime.of(11, 30)));
+    assertThat(slots).anyMatch(slot -> slot.startTime.equals(LocalTime.of(13, 0)));
+  }
+
+  @Test
   @DisplayName("jornada so de outros dias: o dia sem cadastro segue a janela do salao")
   void diaSemCadastroSegueOSalao() {
     janelaSalao("09:00", "19:00");
