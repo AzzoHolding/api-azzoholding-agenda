@@ -102,6 +102,7 @@ class LicenseFilterTest {
 
     for (String rota : List.of(
         "/api/v1/auth/me",
+        "/api/v1/auth/logout",
         "/api/v1/checkout/products",
         "/api/v1/salon/profile",
         "/api/v1/config/menus/current",
