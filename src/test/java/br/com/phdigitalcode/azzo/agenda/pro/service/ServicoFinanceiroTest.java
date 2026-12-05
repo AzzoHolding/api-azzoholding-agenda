@@ -159,7 +159,7 @@ class ServicoFinanceiroTest {
     assertThatThrownBy(() -> servicoFinanceiro.conciliarPeriodo("2026-09"))
         .isInstanceOf(ApiClientErrorException.class)
         .hasMessageContaining("Não há lançamento pendente");
-    verify(periodoDeConciliacaoRepository, never()).save(any());
+    verify(periodoDeConciliacaoRepository, never()).saveAndFlush(any());
   }
 
   @Test
@@ -193,7 +193,7 @@ class ServicoFinanceiroTest {
     // O lancamento fica ligado ao grupo que o conciliou.
     assertThat(pendente.getReconciliationPeriodId()).isNotNull();
     assertThat(pendente.getReconciliationPeriodId().toString()).isEqualTo(resposta.id);
-    verify(periodoDeConciliacaoRepository).save(any());
+    verify(periodoDeConciliacaoRepository).saveAndFlush(any());
   }
 
   @Test
