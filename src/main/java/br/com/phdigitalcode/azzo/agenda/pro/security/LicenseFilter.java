@@ -49,6 +49,8 @@ public class LicenseFilter extends OncePerRequestFilter {
       "/api/v1/auth/login",
       "/api/v1/auth/register",
       "/api/v1/auth/refresh",
+      // Sair precisa funcionar com o plano vencido: barrado, o cookie de sessao ficava e a tela de login devolvia a pessoa ao sistema.
+      "/api/v1/auth/logout",
       "/api/v1/checkout/products",
       "/api/v1/salon/profile",
       "/api/v1/config/menus/current",
