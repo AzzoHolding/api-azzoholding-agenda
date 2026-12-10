@@ -76,11 +76,9 @@ public class SpecialClosureController {
   }
 
   /**
-   * ⚠️ {@code notifyClients} nao existia aqui (achado em 29/09/2026): o endpoint sempre chamava o
-   * overload de dois argumentos do service, que fixa {@code notifyClients=false}. Resultado: a
-   * tela nao tinha como pedir "cancelar e avisar o cliente" — o fechamento era confirmado e os
-   * agendamentos impactados ficavam intocados, mesmo quando a pessoa queria cancela-los. Ver nota
-   * em {@code DECISOES-E-PENDENCIAS.md}.
+   * Confirmar cancela os agendamentos do dia; {@code notifyClients} decide so se o cliente e avisado
+   * pelo WhatsApp (09/12/2026: antes, sem avisar, o fechamento era criado e os agendamentos ficavam
+   * intocados num dia fechado). Ver nota em {@code DECISOES-E-PENDENCIAS.md}.
    */
   @PostMapping("/confirm")
   public ResponseEntity<SpecialClosureImpactDto> confirmar(

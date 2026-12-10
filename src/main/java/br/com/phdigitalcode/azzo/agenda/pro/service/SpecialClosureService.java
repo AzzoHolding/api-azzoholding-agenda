@@ -135,9 +135,8 @@ public class SpecialClosureService {
   }
 
   /**
-   * Confirma a criacao de um fechamento mesmo com agendamentos impactados. Se
-   * {@code notifyClients=true}, cancela os agendamentos impactados e notifica os clientes via
-   * WhatsApp.
+   * Confirma a criacao de um fechamento mesmo com agendamentos impactados: cancela os agendamentos
+   * impactados e, se {@code notifyClients=true}, notifica os clientes via WhatsApp.
    *
    * <p>LGPD: reason nunca e logado nem auditado em claro. O template de notificacao nao menciona o
    * motivo do fechamento (LGPD art. 6, principio da necessidade).
@@ -162,9 +161,12 @@ public class SpecialClosureService {
 
     registrarAuditoriaCreate(tenantId, entity);
 
-    if (notifyClients && !impactados.isEmpty()) {
-      for (Agendamento appt : impactados) {
-        cancelarPorFechamento(appt, tenantId, entity.getId());
+    // Confirmar com agendamentos no dia os CANCELA sempre (o botao da tela diz "Cancelar agendamentos e fechar");
+    // `notifyClients` decide so se o cliente e avisado pelo WhatsApp. Antes, sem avisar, o fechamento era criado e os
+    // agendamentos ficavam PENDING num dia em que o salao esta fechado (decisao do dono em 09/12/2026).
+    for (Agendamento appt : impactados) {
+      cancelarPorFechamento(appt, tenantId, entity.getId());
+      if (notifyClients) {
         notificarClienteFechamento(tenantId, appt);
       }
     }

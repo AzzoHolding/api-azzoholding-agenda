@@ -268,8 +268,8 @@ class SpecialClosureServiceTest {
   }
 
   @Test
-  @DisplayName("confirmar sem notifyClients cria o fechamento mas nao cancela nem notifica")
-  void confirmarSemNotificarNaoCancela() {
+  @DisplayName("confirmar sem notifyClients cria o fechamento e cancela o impactado, sem avisar o cliente")
+  void confirmarSemNotificarCancelaSemAvisar() {
     SpecialClosureDto dto = dtoAllDay();
     Agendamento agendamento =
         agendamento(UUID.randomUUID(), professionalId, StatusAgendamento.CONFIRMED);
@@ -281,7 +281,7 @@ class SpecialClosureServiceTest {
     SpecialClosureImpactDto result = service.confirmar(tenantId, dto);
 
     assertThat(result.created).isTrue();
-    assertThat(agendamento.getStatus()).isEqualTo(StatusAgendamento.CONFIRMED);
+    assertThat(agendamento.getStatus()).isEqualTo(StatusAgendamento.CANCELLED);
     verifyNoInteractions(whatsAppNotificationService);
   }
 
