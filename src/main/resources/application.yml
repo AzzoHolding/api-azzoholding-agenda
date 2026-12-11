@@ -4,12 +4,20 @@
 
 server:
   port: ${SERVER_PORT:8080}
+  # Desligamento gracioso: ao receber SIGTERM (troca de versao), o Tomcat para de aceitar conexoes novas e deixa as
+  # requisicoes em andamento terminarem (ate o prazo abaixo) antes de fechar o pool do banco. Sem isto, o corte
+  # derruba a requisicao no meio. Conexoes SSE do chat (/api/v1/chat/stream) nao terminam sozinhas: o prazo as encerra.
+  shutdown: graceful
   servlet:
     context-path: ${ROOT_PATH_AGENDA:/}
 
 spring:
   application:
     name: api_agenda
+
+  lifecycle:
+    # Precisa caber no tempo que o orquestrador espera antes de matar o contêiner (docker stop / Watchtower: 60 s).
+    timeout-per-shutdown-phase: ${SHUTDOWN_TIMEOUT:30s}
 
   datasource:
     driver-class-name: org.postgresql.Driver

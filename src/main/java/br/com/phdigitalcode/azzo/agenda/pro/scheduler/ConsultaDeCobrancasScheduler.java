@@ -3,6 +3,7 @@ package br.com.phdigitalcode.azzo.agenda.pro.scheduler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Component;
 
 import br.com.phdigitalcode.azzo.agenda.pro.service.ServicoDePagamentos;
@@ -23,7 +24,8 @@ public class ConsultaDeCobrancasScheduler {
   }
 
   @Scheduled(fixedDelayString = "${app.pagamentos.consulta.interval-ms:30000}", initialDelayString = "${app.pagamentos.consulta.initial-delay-ms:60000}")
-  void consultar() {
+  @SchedulerLock(name = "ConsultaDeCobrancas.consultar", lockAtMostFor = "PT10M", lockAtLeastFor = "PT10S")
+  public void consultar() {
     try {
       int atualizadas = pagamentos.consultarPendentes();
       if (atualizadas > 0) LOG.info("pagamentos_consulta_de_reserva atualizadas={}", atualizadas);

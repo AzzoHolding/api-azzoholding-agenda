@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -137,6 +138,7 @@ public class RelatoriosDeSaude {
 
   /** Ficha ainda em rascunho de atendimento de antes de ontem: um aviso no sino, uma vez. */
   @Scheduled(cron = "${app.saude.ficha-esquecida.cron:0 10 8 * * *}", zone = "America/Sao_Paulo")
+  @SchedulerLock(name = "RelatoriosDeSaude.avisarFichasEsquecidas", lockAtMostFor = "PT1H", lockAtLeastFor = "PT5M")
   public void avisarFichasEsquecidas() {
     try {
       for (Map<String, Object> f : jdbc.queryForList("""
@@ -156,6 +158,7 @@ public class RelatoriosDeSaude {
 
   /** Retencao: sem atendimento ha mais que o prazo do salao (padrao 5 anos), os dados de saude saem. */
   @Scheduled(cron = "${app.saude.retencao.cron:0 40 3 * * *}", zone = "America/Sao_Paulo")
+  @SchedulerLock(name = "RelatoriosDeSaude.aplicarRetencao", lockAtMostFor = "PT1H", lockAtLeastFor = "PT5M")
   public void aplicarRetencao() {
     try {
       for (Map<String, Object> c : lgpd.vencidosPelaRetencao(200)) {

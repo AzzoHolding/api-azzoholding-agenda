@@ -3,6 +3,7 @@ package br.com.phdigitalcode.azzo.agenda.pro.scheduler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Component;
 
 import br.com.phdigitalcode.azzo.agenda.pro.service.ServicoFinanceiro;
@@ -30,7 +31,8 @@ public class RecurringTransactionScheduler {
   }
 
   @Scheduled(cron = "0 0 1 * * ?", zone = "America/Sao_Paulo")
-  void gerarLancamentosRecorrentes() {
+  @SchedulerLock(name = "RecurringTransaction.gerarLancamentosRecorrentes", lockAtMostFor = "PT1H", lockAtLeastFor = "PT5M")
+  public void gerarLancamentosRecorrentes() {
     LOG.info("Iniciando geracao de lancamentos recorrentes...");
     try {
       servicoFinanceiro.gerarLancamentosRecorrentes();

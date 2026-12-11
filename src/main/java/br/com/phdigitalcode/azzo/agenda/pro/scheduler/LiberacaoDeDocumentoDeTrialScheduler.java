@@ -3,6 +3,7 @@ package br.com.phdigitalcode.azzo.agenda.pro.scheduler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Component;
 
 import br.com.phdigitalcode.azzo.agenda.pro.service.ServicoLiberacaoDeDocumentoDeTrial;
@@ -27,7 +28,8 @@ public class LiberacaoDeDocumentoDeTrialScheduler {
   @Scheduled(
       fixedDelayString = "${app.registration.release-interval:PT6H}",
       initialDelayString = "PT10M")
-  void liberarDocumentos() {
+  @SchedulerLock(name = "LiberacaoDeDocumentoDeTrial.liberarDocumentos", lockAtMostFor = "PT1H", lockAtLeastFor = "PT30M")
+  public void liberarDocumentos() {
     try {
       servico.liberar();
     } catch (Exception e) {

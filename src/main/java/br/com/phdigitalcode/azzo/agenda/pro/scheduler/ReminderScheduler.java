@@ -3,6 +3,7 @@ package br.com.phdigitalcode.azzo.agenda.pro.scheduler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Component;
 
 import br.com.phdigitalcode.azzo.agenda.pro.service.ReminderProcessingService;
@@ -29,7 +30,8 @@ public class ReminderScheduler {
   }
 
   @Scheduled(fixedDelayString = "PT15M", initialDelayString = "PT80S")
-  void sendReminders() {
+  @SchedulerLock(name = "Reminder.sendReminders", lockAtMostFor = "PT30M", lockAtLeastFor = "PT5M")
+  public void sendReminders() {
     try {
       reminderProcessingService.sendReminders();
     } catch (Exception e) {
@@ -39,7 +41,8 @@ public class ReminderScheduler {
   }
 
   @Scheduled(fixedDelayString = "PT15M", initialDelayString = "PT3M")
-  void sendHoursBeforeReminders() {
+  @SchedulerLock(name = "Reminder.sendHoursBeforeReminders", lockAtMostFor = "PT30M", lockAtLeastFor = "PT5M")
+  public void sendHoursBeforeReminders() {
     try {
       reminderProcessingService.sendHoursBeforeReminders();
     } catch (Exception e) {

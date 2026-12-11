@@ -14,6 +14,7 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.stereotype.Service;
@@ -721,6 +722,7 @@ public class ContasDaCliente {
 
   /** Limpeza diaria: sessoes e tokens vencidos ha 30 dias, convites nao usados vencidos ha 90 dias, eventos com mais de 1 ano. */
   @Scheduled(cron = "${app.area-da-cliente.limpeza.cron:0 20 4 * * *}", zone = "America/Sao_Paulo")
+  @SchedulerLock(name = "ContasDaCliente.limpar", lockAtMostFor = "PT1H", lockAtLeastFor = "PT5M")
   public void limpar() {
     try {
       jdbc.update("delete from sessoes_da_conta where expira_em < now() - interval '30 days' or revogada_em < now() - interval '30 days'",

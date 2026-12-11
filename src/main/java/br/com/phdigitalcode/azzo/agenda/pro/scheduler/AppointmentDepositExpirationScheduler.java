@@ -3,6 +3,7 @@ package br.com.phdigitalcode.azzo.agenda.pro.scheduler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Component;
 
 import br.com.phdigitalcode.azzo.agenda.pro.service.AppointmentDepositMaintenanceService;
@@ -29,7 +30,8 @@ public class AppointmentDepositExpirationScheduler {
   }
 
   @Scheduled(fixedDelayString = "PT5M", initialDelayString = "PT30S")
-  void expirarSinaisPendentes() {
+  @SchedulerLock(name = "AppointmentDepositExpiration.expirarSinaisPendentes", lockAtMostFor = "PT15M", lockAtLeastFor = "PT2M")
+  public void expirarSinaisPendentes() {
     try {
       int total = appointmentDepositMaintenanceService.expirarSinaisPendentes();
       if (total > 0) {

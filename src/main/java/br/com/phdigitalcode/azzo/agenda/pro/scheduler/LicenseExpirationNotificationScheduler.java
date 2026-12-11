@@ -3,6 +3,7 @@ package br.com.phdigitalcode.azzo.agenda.pro.scheduler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Component;
 
 import br.com.phdigitalcode.azzo.agenda.pro.service.LicenseExpirationNotificationService;
@@ -34,7 +35,8 @@ public class LicenseExpirationNotificationScheduler {
   }
 
   @Scheduled(cron = "0 0 8 * * ?", zone = "America/Sao_Paulo")
-  void notificarVencimentos() {
+  @SchedulerLock(name = "LicenseExpirationNotification.notificarVencimentos", lockAtMostFor = "PT1H", lockAtLeastFor = "PT5M")
+  public void notificarVencimentos() {
     try {
       licenseExpirationNotificationService.notificarVencimentos();
     } catch (Exception e) {

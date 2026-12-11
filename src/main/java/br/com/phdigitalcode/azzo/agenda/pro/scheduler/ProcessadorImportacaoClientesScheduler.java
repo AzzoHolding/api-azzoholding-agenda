@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Component;
 
 import br.com.phdigitalcode.azzo.agenda.pro.service.EstadoImportacaoClientes;
@@ -38,7 +39,8 @@ public class ProcessadorImportacaoClientesScheduler {
   }
 
   @Scheduled(fixedDelayString = "PT3M", initialDelayString = "PT30S")
-  void processarFilaImportacaoClientes() {
+  @SchedulerLock(name = "ProcessadorImportacaoClientes.processarFilaImportacaoClientes", lockAtMostFor = "PT30M", lockAtLeastFor = "PT1M")
+  public void processarFilaImportacaoClientes() {
     Instant execucao = Instant.now();
     try {
       int processados = processadorImportacaoClientesService.processarFila(Math.max(limitePorRodada, 1));

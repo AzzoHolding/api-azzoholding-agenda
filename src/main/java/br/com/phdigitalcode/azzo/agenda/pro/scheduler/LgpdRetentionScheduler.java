@@ -3,6 +3,7 @@ package br.com.phdigitalcode.azzo.agenda.pro.scheduler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Component;
 
 import br.com.phdigitalcode.azzo.agenda.pro.service.LgpdRetentionService;
@@ -29,7 +30,8 @@ public class LgpdRetentionScheduler {
   }
 
   @Scheduled(cron = "${app.lgpd.retention.purge-cron:0 30 2 * * ?}")
-  void purgarDadosExpirados() {
+  @SchedulerLock(name = "LgpdRetention.purgarDadosExpirados", lockAtMostFor = "PT2H", lockAtLeastFor = "PT5M")
+  public void purgarDadosExpirados() {
     LOG.info("LGPD retention job iniciado.");
     try {
       lgpdRetentionService.logDadosExpirados();

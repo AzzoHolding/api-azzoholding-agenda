@@ -3,6 +3,7 @@ package br.com.phdigitalcode.azzo.agenda.pro.scheduler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Component;
 
 import br.com.phdigitalcode.azzo.agenda.pro.service.ServicoDeAssinaturasNoCartao;
@@ -24,7 +25,8 @@ public class ConsultaDeAssinaturasNoCartaoScheduler {
   }
 
   @Scheduled(fixedDelayString = "${app.pagamentos.assinaturas.interval-ms:600000}", initialDelayString = "${app.pagamentos.assinaturas.initial-delay-ms:120000}")
-  void consultar() {
+  @SchedulerLock(name = "ConsultaDeAssinaturasNoCartao.consultar", lockAtMostFor = "PT20M", lockAtLeastFor = "PT2M")
+  public void consultar() {
     try {
       int mudaram = assinaturas.consultarPendentes();
       if (mudaram > 0) LOG.info("clube_cartao_consulta_de_reserva mudaram={}", mudaram);

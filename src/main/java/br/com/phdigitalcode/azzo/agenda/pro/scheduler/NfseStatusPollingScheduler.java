@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Component;
 
 import br.com.phdigitalcode.azzo.agenda.pro.service.NfseStatusPollingWorker;
@@ -36,7 +37,8 @@ public class NfseStatusPollingScheduler {
   @Scheduled(
       fixedDelayString = "${app.nfse.status-polling.every:PT30S}",
       initialDelayString = "${app.nfse.status-polling.delayed:PT45S}")
-  void processarStatusPendentes() {
+  @SchedulerLock(name = "NfseStatusPolling.processarStatusPendentes", lockAtMostFor = "PT10M", lockAtLeastFor = "PT10S")
+  public void processarStatusPendentes() {
     int processados = nfseStatusPollingWorker.processarPendentes(Math.max(batchSize, 1));
     if (processados > 0) {
       LOG.info("NFS-e status polling processou {} nota(s).", processados);
