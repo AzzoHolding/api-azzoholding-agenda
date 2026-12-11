@@ -3,6 +3,7 @@ package br.com.phdigitalcode.azzo.agenda.pro.scheduler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Component;
 
 import br.com.phdigitalcode.azzo.agenda.pro.service.ClientMembershipMaintenanceService;
@@ -29,7 +30,8 @@ public class ClientMembershipCancellationScheduler {
   }
 
   @Scheduled(fixedDelayString = "PT1H", initialDelayString = "PT2M")
-  void efetivarCancelamentosPendentes() {
+  @SchedulerLock(name = "ClientMembershipCancellation.efetivarCancelamentosPendentes", lockAtMostFor = "PT1H", lockAtLeastFor = "PT10M")
+  public void efetivarCancelamentosPendentes() {
     try {
       int total = clientMembershipMaintenanceService.efetivarCancelamentosPendentes();
       if (total > 0) {

@@ -5,6 +5,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Component;
 
 import br.com.phdigitalcode.azzo.agenda.pro.service.WhatsAppBookingReactivationSchedulerService;
@@ -50,7 +51,8 @@ public class WhatsAppBookingReactivationScheduler {
   }
 
   @Scheduled(fixedDelayString = "PT15M", initialDelayString = "PT90S")
-  void processDueCycles() {
+  @SchedulerLock(name = "WhatsAppBookingReactivation.processDueCycles", lockAtMostFor = "PT30M", lockAtLeastFor = "PT5M")
+  public void processDueCycles() {
     try {
       whatsAppBookingReactivationSchedulerService.processDueCycles();
       lastSuccessEpoch.set(System.currentTimeMillis() / 1000);

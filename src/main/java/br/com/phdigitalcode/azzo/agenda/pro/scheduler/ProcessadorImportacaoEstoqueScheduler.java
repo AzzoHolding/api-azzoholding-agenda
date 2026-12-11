@@ -3,6 +3,7 @@ package br.com.phdigitalcode.azzo.agenda.pro.scheduler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Component;
 
 import br.com.phdigitalcode.azzo.agenda.pro.service.ProcessadorImportacaoEstoqueService;
@@ -29,7 +30,8 @@ public class ProcessadorImportacaoEstoqueScheduler {
   }
 
   @Scheduled(fixedDelayString = "PT20M", initialDelayString = "PT70S")
-  void processarFilaImportacaoEstoque() {
+  @SchedulerLock(name = "ProcessadorImportacaoEstoque.processarFilaImportacaoEstoque", lockAtMostFor = "PT30M", lockAtLeastFor = "PT5M")
+  public void processarFilaImportacaoEstoque() {
     try {
       processadorImportacaoEstoqueService.processarFilaImportacaoEstoque();
     } catch (RuntimeException exception) {
@@ -39,7 +41,8 @@ public class ProcessadorImportacaoEstoqueScheduler {
   }
 
   @Scheduled(fixedDelayString = "PT20M", initialDelayString = "PT110S")
-  void limparJobsExpiradosImportacaoEstoque() {
+  @SchedulerLock(name = "ProcessadorImportacaoEstoque.limparJobsExpirados", lockAtMostFor = "PT30M", lockAtLeastFor = "PT5M")
+  public void limparJobsExpiradosImportacaoEstoque() {
     try {
       processadorImportacaoEstoqueService.limparJobsExpiradosImportacaoEstoque();
     } catch (RuntimeException exception) {

@@ -29,6 +29,7 @@
     <jackson-2-bom.version>2.21.7</jackson-2-bom.version>
     <bcrypt.version>0.10.2</bcrypt.version>
     <bucket4j.version>8.10.1</bucket4j.version>
+    <shedlock.version>7.12.0</shedlock.version>
     <jjwt.version>0.12.6</jjwt.version>
     <springdoc.version>2.8.6</springdoc.version>
     <!-- Mesmas versoes do pom do Quarkus original (importacao em massa de estoque). -->
@@ -128,6 +129,18 @@
       <groupId>com.bucket4j</groupId>
       <artifactId>bucket4j-core</artifactId>
       <version>${bucket4j.version}</version>
+    </dependency>
+
+    <!-- Trava das tarefas agendadas: duas copias da API (troca blue-green) nao rodam a mesma tarefa ao mesmo tempo. -->
+    <dependency>
+      <groupId>net.javacrumbs.shedlock</groupId>
+      <artifactId>shedlock-spring</artifactId>
+      <version>${shedlock.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>net.javacrumbs.shedlock</groupId>
+      <artifactId>shedlock-provider-jdbc-template</artifactId>
+      <version>${shedlock.version}</version>
     </dependency>
 
     <!-- Cache (RBAC/menu/CNPJ) -->

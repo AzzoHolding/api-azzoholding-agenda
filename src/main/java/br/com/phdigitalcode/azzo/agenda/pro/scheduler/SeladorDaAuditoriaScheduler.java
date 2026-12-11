@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Component;
 
 import br.com.phdigitalcode.azzo.agenda.pro.service.SeladorDaAuditoria;
@@ -26,7 +27,8 @@ public class SeladorDaAuditoriaScheduler {
   }
 
   @Scheduled(fixedDelayString = "${app.audit.seal.interval-ms:5000}", initialDelayString = "${app.audit.seal.initial-delay-ms:20000}")
-  void selar() {
+  @SchedulerLock(name = "SeladorDaAuditoria.selar", lockAtMostFor = "PT5M", lockAtLeastFor = "PT2S")
+  public void selar() {
     try {
       selador.selarPendentes();
     } catch (Exception e) {

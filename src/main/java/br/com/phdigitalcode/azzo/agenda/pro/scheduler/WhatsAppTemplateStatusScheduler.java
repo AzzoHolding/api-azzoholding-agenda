@@ -3,6 +3,7 @@ package br.com.phdigitalcode.azzo.agenda.pro.scheduler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Component;
 
 import br.com.phdigitalcode.azzo.agenda.pro.service.ServicoTemplatesDoWhatsapp;
@@ -30,6 +31,7 @@ public class WhatsAppTemplateStatusScheduler {
   }
 
   @Scheduled(fixedDelayString = "PT10M", initialDelayString = "PT90S")
+  @SchedulerLock(name = "WhatsAppTemplateStatus.conferirTemplatesPendentes", lockAtMostFor = "PT20M", lockAtLeastFor = "PT2M")
   public void conferirTemplatesPendentes() {
     try {
       int mudaram = servicoTemplates.sincronizarPendentes();

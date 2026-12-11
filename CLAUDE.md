@@ -55,7 +55,7 @@ assunto procure pelo nome em `controller/`, `service/`, `repository/`, `entity/`
 | **Chat, WhatsApp, Telegram** | `ChatController`, `WhatsAppController`, `WhatsAppWebhookController`, `TelegramWebhookController`, `MetaEmbeddedSignupGateway`, `ChatRealtimePublisher` | `/api/v1/chat/stream` é **SSE** (mensagem nova em tempo real) e **não pode ser comprimida** pelo proxy; há heartbeat. Templates de WhatsApp têm scheduler de status; retenção de mensagens por scheduler |
 | **Integração com o assistant** | `AssistantInternalController` (`/api/v1/internal/assistant/**`), `AssistantApiClient`, `AssistantCacheInvalidationService` | O assistant chama **esta** API para saber serviços, profissionais e horários livres |
 | **Rotas internas** | `security/InternalApiKeyFilter` | Header `X-Internal-Api-Key`, **uma chave por serviço** (SEG-018): a do assistant só vale em `/internal/assistant/**`, a da Gestão só em `/internal/plans/**` (`InternalPlansController`). O caminho é comparado normalizado (SEG-001) |
-| **Notificações e e-mail** | `NotificationService`, `NotificationPublisher`, `EmailJobScheduler`, `EmailJobProcessor` | E-mail por fila de jobs (executor virtual) |
+| **Notificações e e-mail** | `NotificationService`, `NotificationPublisher`, `EmailJobScheduler`, `EmailJobProcessor` | E-mail por fila de jobs (executor virtual); o `EmailJobScheduler` segura a trava entre cópias até o envio assíncrono terminar |
 | **Menus e configurações** | `MenuConfigController`, `MenuService`, `MenuOverrideService`, `SettingsController` | O menu do front vem daqui (`/config/menus/current`) |
 | **Relatórios e dashboard** | `Relatorios`, `Dashboard`, `RankingDeProfissionais`, `ReportMaterializedViewRefreshScheduler` | Views materializadas atualizadas por scheduler (leva 1–5 s); o `REFRESH` passa por uma função criada na V165 |
 | **Auditoria** | `AuditService`, `SeladorDaAuditoria`, `ConferenciaDaAuditoria`, `AuditoriaController` | Tabela `audit_events` é **append-only** (gatilho `trg_deny_audit_events_mutation`) e encadeada por hash; retenção por scheduler |
@@ -63,7 +63,7 @@ assunto procure pelo nome em `controller/`, `service/`, `repository/`, `entity/`
 
 ## Banco e migrations (leia antes de criar uma)
 
-- Migrations em `src/main/resources/db/migration/` (V1…V188 até 27/11/2026). `out-of-order: true`. **Nunca edite
+- Migrations em `src/main/resources/db/migration/` (V1…V191 até 11/12/2026). `out-of-order: true`. **Nunca edite
   uma migration já aplicada**; crie uma nova.
 - **Flyway roda com o dono do banco** (`FLYWAY_DB_USERNAME`). A API roda como o papel **`azzo_api`**, sem
   superusuário e sem posse das tabelas: lê e grava dados, mas **não cria/altera tabela, não faz TRUNCATE e não

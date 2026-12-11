@@ -3,6 +3,7 @@ package br.com.phdigitalcode.azzo.agenda.pro.scheduler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Component;
 
 import br.com.phdigitalcode.azzo.agenda.pro.service.ConferenciaDaAuditoria;
@@ -23,7 +24,8 @@ public class ConferenciaDaAuditoriaScheduler {
   }
 
   @Scheduled(cron = "${app.audit.chain-verification.cron:0 15 4 * * ?}", zone = "America/Sao_Paulo")
-  void conferir() {
+  @SchedulerLock(name = "ConferenciaDaAuditoria.conferir", lockAtMostFor = "PT2H", lockAtLeastFor = "PT5M")
+  public void conferir() {
     try {
       conferencia.conferirTodos("SCHEDULER");
     } catch (Exception e) {

@@ -5,7 +5,7 @@ para o Flyway não varrer nada que não seja `.sql`.
 
 ## Fatos
 
-- Migrations em `db/migration/`, nome `V<número>__descricao.sql`. Última em 27/11/2026: **V188**. Conferir a maior antes de criar.
+- Migrations em `db/migration/`, nome `V<número>__descricao.sql`. Última em 11/12/2026: **V191** (trava das tarefas agendadas). Conferir a maior antes de criar.
 - `out-of-order: true` e `baseline-on-migrate: true` (baseline 0). Duas branches com o mesmo número são problema: confira `develop`.
 - **Nunca edite uma migration já aplicada**: o checksum quebra e a API não sobe. Corrija com uma migration nova.
 - **Quem roda o Flyway:** o dono do banco (`FLYWAY_DB_USERNAME`). **A API roda como `azzo_api`**, sem superusuário, sem posse das
@@ -13,6 +13,17 @@ para o Flyway não varrer nada que não seja `.sql`.
   herdam o direito por `ALTER DEFAULT PRIVILEGES`. Detalhe e script em `scripts/banco/papel-da-api.sql`.
 - O `REFRESH` das views materializadas de relatório passa por uma **função criada na V165** (a API não pode dar `REFRESH` direto).
 - Timestamps em UTC.
+
+## Compatível com a versão anterior (expandir, depois contrair)
+
+Na troca blue-green a versão **anterior** da API continua atendendo enquanto a nova sobe e aplica as migrations, e logo depois as duas
+convivem por segundos no mesmo schema. Então **toda migration tem de deixar o banco utilizável pelo código que ainda está no ar**:
+
+- **Pode** no mesmo deploy: tabela nova, coluna nova nula ou com `DEFAULT`, índice novo, função nova.
+- **Não pode** no mesmo deploy: renomear ou remover coluna/tabela, trocar o tipo, tornar `NOT NULL` uma coluna sem `DEFAULT`, apertar
+  `CHECK`/`UNIQUE` que o código antigo viola. Faça em **dois deploys**: no primeiro, adicione o novo e grave nos dois; no segundo,
+  depois de a versão antiga sair de cena, remova o velho.
+- Tabela de infraestrutura sem `tenant_id` (como `shedlock`) é exceção à regra 4 abaixo; dado de negócio sempre leva `tenant_id`.
 
 ## Antes de mesclar uma migration
 

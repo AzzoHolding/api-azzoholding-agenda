@@ -3,6 +3,7 @@ package br.com.phdigitalcode.azzo.agenda.pro.scheduler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Component;
 
 import br.com.phdigitalcode.azzo.agenda.pro.service.ServicoDePontos;
@@ -24,7 +25,8 @@ public class ExpiracaoDePontosScheduler {
   }
 
   @Scheduled(cron = "${app.fidelidade.expiracao.cron:0 10 3 * * *}", zone = "America/Sao_Paulo")
-  void expirar() {
+  @SchedulerLock(name = "ExpiracaoDePontos.expirar", lockAtMostFor = "PT1H", lockAtLeastFor = "PT5M")
+  public void expirar() {
     try {
       int total = 0;
       for (int rodada = 0; rodada < 100; rodada++) {

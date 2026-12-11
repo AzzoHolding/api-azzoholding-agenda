@@ -3,6 +3,7 @@ package br.com.phdigitalcode.azzo.agenda.pro.scheduler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Component;
 
 import br.com.phdigitalcode.azzo.agenda.pro.service.NfsePdfJobService;
@@ -28,7 +29,8 @@ public class NfsePdfJobScheduler {
   }
 
   @Scheduled(fixedDelayString = "PT20S", initialDelayString = "PT40S")
-  void processarFilaPdfNfse() {
+  @SchedulerLock(name = "NfsePdfJob.processarFilaPdfNfse", lockAtMostFor = "PT10M", lockAtLeastFor = "PT10S")
+  public void processarFilaPdfNfse() {
     try {
       int processados = nfsePdfJobService.processarPendentes();
       if (processados > 0) {
