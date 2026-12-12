@@ -25,4 +25,5 @@ USER 185
 EXPOSE 8080
 
 ENV JAVA_OPTS=""
-ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar /deployments/app.jar"]
+# exec: o java vira o PID 1 e recebe o SIGTERM do docker stop (desligamento gracioso); sem ele o sh ignora o sinal e a JVM leva SIGKILL.
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /deployments/app.jar"]
