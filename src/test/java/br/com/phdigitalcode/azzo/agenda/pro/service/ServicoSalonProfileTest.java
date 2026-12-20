@@ -476,4 +476,96 @@ class ServicoSalonProfileTest {
     String tudo = comando.getValue().before + "|" + comando.getValue().after + "|" + comando.getValue().metadata;
     assertThat(tudo).doesNotContain("98765432100").doesNotContain("12345678909");
   }
+
+  // ─── Comodidades (V192, 20/12/2026) ───────────────────────────────────────
+
+  private SalonDtos.SalonProfile pedidoValido() {
+    SalonDtos.SalonProfile request = new SalonDtos.SalonProfile();
+    request.salonName = "Salao QA";
+    request.salonSlug = "salao-qa";
+    request.salonCpfCnpj = "123.456.789-09";
+    request.businessHours = List.of();
+    request.specialClosureDates = List.of();
+    return request;
+  }
+
+  private Tenant prepararGravacao(UUID tenantId) {
+    contextoTenant.definirTenantId(tenantId);
+    Tenant tenant = tenant(tenantId);
+    when(tenantRepository.findById(tenantId)).thenReturn(Optional.of(tenant));
+    when(tenantAddressRepository.findById(tenantId)).thenReturn(Optional.empty());
+    when(tenantAddressRepository.save(any(TenantAddress.class))).thenAnswer(inv -> inv.getArgument(0));
+    when(tenantOperationalSettingsService.getBusinessHoursDaTabela(tenantId)).thenReturn(List.of());
+    when(tenantOperationalSettingsService.getSpecialClosureDates(tenantId)).thenReturn(List.of());
+    return tenant;
+  }
+
+  @Test
+  void gravaAsComodidadesEDevolveNoPerfil() {
+    UUID tenantId = UUID.randomUUID();
+    Tenant tenant = prepararGravacao(tenantId);
+    SalonDtos.SalonProfile request = pedidoValido();
+    request.amenities = new SalonDtos.Amenities();
+    request.amenities.hasParking = true;
+    request.amenities.acceptsCreditCard = false;
+    request.amenities.acceptsDebitCard = true;
+    request.amenities.lateToleranceMinutes = 15;
+    request.amenities.acceptsChildren = true;
+    request.amenities.hasAccessibilityRamp = null; // nao informado
+
+    SalonDtos.SalonProfile result = service.atualizarPrivado(request);
+
+    assertThat(tenant.getHasParking()).isTrue();
+    assertThat(tenant.getAcceptsCreditCard()).isFalse();
+    assertThat(tenant.getAcceptsDebitCard()).isTrue();
+    assertThat(tenant.getLateToleranceMinutes()).isEqualTo(15);
+    assertThat(tenant.getAcceptsChildren()).isTrue();
+    assertThat(tenant.getHasAccessibilityRamp()).isNull();
+    assertThat(result.amenities.lateToleranceMinutes).isEqualTo(15);
+    assertThat(result.amenities.acceptsCreditCard).isFalse();
+    assertThat(result.amenities.hasAccessibilityRamp).isNull();
+  }
+
+  @Test
+  void perfilSemOBlocoDeComodidadesNaoApagaOQueODonoMarcou() {
+    UUID tenantId = UUID.randomUUID();
+    Tenant tenant = prepararGravacao(tenantId);
+    tenant.setHasParking(true);
+    tenant.setLateToleranceMinutes(10);
+
+    service.atualizarPrivado(pedidoValido()); // amenities == null
+
+    assertThat(tenant.getHasParking()).isTrue();
+    assertThat(tenant.getLateToleranceMinutes()).isEqualTo(10);
+  }
+
+  @Test
+  void toleranciaForaDeZeroACentoEVinteERecusada() {
+    Tenant tenant = tenant(UUID.randomUUID());
+    for (int invalida : new int[] {-1, 121}) {
+      SalonDtos.Amenities a = new SalonDtos.Amenities();
+      a.lateToleranceMinutes = invalida;
+      a.hasParking = true;
+      assertThatThrownBy(() -> ServicoSalonProfile.aplicarComodidades(tenant, a))
+          .isInstanceOf(IllegalArgumentException.class)
+          .hasMessageContaining("Tolerância de atraso inválida");
+      assertThat(tenant.getHasParking()).as("nada gravado pela metade").isNull();
+    }
+    SalonDtos.Amenities limite = new SalonDtos.Amenities();
+    limite.lateToleranceMinutes = 120;
+    ServicoSalonProfile.aplicarComodidades(tenant, limite);
+    assertThat(tenant.getLateToleranceMinutes()).isEqualTo(120);
+  }
+
+  @Test
+  void salaoQueNuncaRespondeuTemTudoComoNaoInformado() {
+    SalonDtos.Amenities a = ServicoSalonProfile.comodidadesDe(tenant(UUID.randomUUID()));
+
+    assertThat(a.hasParking).isNull();
+    assertThat(a.acceptsCreditCard).isNull();
+    assertThat(a.acceptsDebitCard).isNull();
+    assertThat(a.lateToleranceMinutes).isNull();
+    assertThat(a.acceptsChildren).isNull();
+    assertThat(a.hasAccessibilityRamp).isNull();
+  }
 }

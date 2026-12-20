@@ -108,6 +108,7 @@ public class ServicoSalonProfile {
     tenant.setWebsite(request.salonWebsite);
     tenant.setInstagram(request.salonInstagram);
     tenant.setFacebook(request.salonFacebook);
+    aplicarComodidades(tenant, request.amenities);
     tenantRepository.save(tenant);
 
     TenantAddress tenantAddress = tenantAddressRepository.findById(tenantId).orElse(null);
@@ -279,7 +280,40 @@ public class ServicoSalonProfile {
     dto.specialClosureDates = tenantOperationalSettingsService.getSpecialClosureDates(tenant.getId());
     dto.documentChangesRemaining = trocasRestantes(tenant);
     dto.documentChangeLimit = LIMITE_DE_TROCAS_DO_DOCUMENTO;
+    dto.amenities = comodidadesDe(tenant);
     return dto;
+  }
+
+  static final int TOLERANCIA_MAXIMA_MINUTOS = 120;
+
+  /**
+   * Grava as comodidades. Bloco ausente nao altera nada; dentro dele, cada campo e gravado como veio
+   * (null = "nao informado"). Validacao ANTES de alterar o tenant, para nao gravar pela metade.
+   */
+  static void aplicarComodidades(Tenant tenant, SalonDtos.Amenities a) {
+    if (a == null) return;
+    Integer tolerancia = a.lateToleranceMinutes;
+    if (tolerancia != null && (tolerancia < 0 || tolerancia > TOLERANCIA_MAXIMA_MINUTOS)) {
+      throw new IllegalArgumentException(
+          "Tolerância de atraso inválida: informe de 0 a " + TOLERANCIA_MAXIMA_MINUTOS + " minutos.");
+    }
+    tenant.setHasParking(a.hasParking);
+    tenant.setAcceptsCreditCard(a.acceptsCreditCard);
+    tenant.setAcceptsDebitCard(a.acceptsDebitCard);
+    tenant.setLateToleranceMinutes(tolerancia);
+    tenant.setAcceptsChildren(a.acceptsChildren);
+    tenant.setHasAccessibilityRamp(a.hasAccessibilityRamp);
+  }
+
+  public static SalonDtos.Amenities comodidadesDe(Tenant tenant) {
+    SalonDtos.Amenities a = new SalonDtos.Amenities();
+    a.hasParking = tenant.getHasParking();
+    a.acceptsCreditCard = tenant.getAcceptsCreditCard();
+    a.acceptsDebitCard = tenant.getAcceptsDebitCard();
+    a.lateToleranceMinutes = tenant.getLateToleranceMinutes();
+    a.acceptsChildren = tenant.getAcceptsChildren();
+    a.hasAccessibilityRamp = tenant.getHasAccessibilityRamp();
+    return a;
   }
 
   /**
