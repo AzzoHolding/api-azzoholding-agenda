@@ -88,6 +88,7 @@ public class AssistantInternalController {
   private final TenantOperationalSettingsService tenantOperationalSettingsService;
   private final br.com.phdigitalcode.azzo.agenda.pro.repository.TenantAddressRepository tenantAddressRepository;
   private final br.com.phdigitalcode.azzo.agenda.pro.service.SpecialClosureService specialClosureService;
+  private final br.com.phdigitalcode.azzo.agenda.pro.service.ServicoStatusDeFuncionamento servicoStatusDeFuncionamento;
 
   public AssistantInternalController(
       TenantRepository tenantRepository,
@@ -105,7 +106,8 @@ public class AssistantInternalController {
       ContextoTenant contextoTenant,
       TenantOperationalSettingsService tenantOperationalSettingsService,
       br.com.phdigitalcode.azzo.agenda.pro.repository.TenantAddressRepository tenantAddressRepository,
-      br.com.phdigitalcode.azzo.agenda.pro.service.SpecialClosureService specialClosureService) {
+      br.com.phdigitalcode.azzo.agenda.pro.service.SpecialClosureService specialClosureService,
+      br.com.phdigitalcode.azzo.agenda.pro.service.ServicoStatusDeFuncionamento servicoStatusDeFuncionamento) {
     this.tenantRepository = tenantRepository;
     this.servicoService = servicoService;
     this.profissionalService = profissionalService;
@@ -122,6 +124,7 @@ public class AssistantInternalController {
     this.tenantOperationalSettingsService = tenantOperationalSettingsService;
     this.tenantAddressRepository = tenantAddressRepository;
     this.specialClosureService = specialClosureService;
+    this.servicoStatusDeFuncionamento = servicoStatusDeFuncionamento;
   }
 
   // ─── Info do Tenant ───────────────────────────────────────────────────────
@@ -160,6 +163,24 @@ public class AssistantInternalController {
     return specialClosureService.listarDatasIndisponiveis(UUID.fromString(tenantId), de, ate).stream()
         .map(LocalDate::toString)
         .toList();
+  }
+
+  /**
+   * Se o salao abre numa data ({@code date=AAAA-MM-DD}): junta o horario semanal e os Dias de
+   * inatividade do salao inteiro. Para o agente responder "voces abrem dia X?" (20/12/2026); a
+   * aplicacao usa {@code GET /api/v1/salon/open-status}, com o salao do JWT. Data
+   * invalida da 400 pelo handler global; salao inexistente da 404, como {@code /tenant/info}.
+   */
+  @GetMapping("/tenant/open-status")
+  public ResponseEntity<br.com.phdigitalcode.azzo.agenda.pro.dto.StatusDeFuncionamentoResponse>
+      consultarStatusDeFuncionamento(
+          @RequestParam("tenantId") String tenantId, @RequestParam("date") String date) {
+    UUID tid = UUID.fromString(tenantId);
+    LocalDate data = SalonOpenStatusController.lerData(date);
+    if (!tenantRepository.existsById(tid)) {
+      return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+    }
+    return ResponseEntity.ok(servicoStatusDeFuncionamento.consultar(tid, data));
   }
 
   @GetMapping("/tenant/business-hours")

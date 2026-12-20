@@ -61,6 +61,8 @@ import br.com.phdigitalcode.azzo.agenda.pro.service.NotificationPublisher;
 import br.com.phdigitalcode.azzo.agenda.pro.service.ProfissionalService;
 import br.com.phdigitalcode.azzo.agenda.pro.service.ServicoAgendamentos;
 import br.com.phdigitalcode.azzo.agenda.pro.service.ServicoService;
+import br.com.phdigitalcode.azzo.agenda.pro.service.ServicoStatusDeFuncionamento;
+import br.com.phdigitalcode.azzo.agenda.pro.dto.StatusDeFuncionamentoResponse;
 import br.com.phdigitalcode.azzo.agenda.pro.service.TenantOperationalSettingsService;
 
 /**
@@ -85,6 +87,7 @@ class AssistantInternalControllerTest {
   private TenantWhatsAppConfigRepository tenantWhatsAppConfigRepository;
   private ContextoTenant contextoTenant;
   private TenantOperationalSettingsService tenantOperationalSettingsService;
+  private ServicoStatusDeFuncionamento servicoStatusDeFuncionamento;
   private AssistantInternalController controller;
 
   @BeforeEach
@@ -103,6 +106,7 @@ class AssistantInternalControllerTest {
     tenantWhatsAppConfigRepository = mock(TenantWhatsAppConfigRepository.class);
     contextoTenant = mock(ContextoTenant.class);
     tenantOperationalSettingsService = mock(TenantOperationalSettingsService.class);
+    servicoStatusDeFuncionamento = mock(ServicoStatusDeFuncionamento.class);
     controller = new AssistantInternalController(
         tenantRepository,
         servicoService,
@@ -119,7 +123,50 @@ class AssistantInternalControllerTest {
         contextoTenant,
         tenantOperationalSettingsService,
         org.mockito.Mockito.mock(br.com.phdigitalcode.azzo.agenda.pro.repository.TenantAddressRepository.class),
-        org.mockito.Mockito.mock(br.com.phdigitalcode.azzo.agenda.pro.service.SpecialClosureService.class));
+        org.mockito.Mockito.mock(br.com.phdigitalcode.azzo.agenda.pro.service.SpecialClosureService.class),
+        servicoStatusDeFuncionamento);
+  }
+
+  // ─── status de funcionamento (20/12/2026) ───────────────────────────────
+
+  @Test
+  void openStatusTemRotaPropria() throws NoSuchMethodException {
+    assertThat(metodo("consultarStatusDeFuncionamento", String.class, String.class)
+            .getAnnotation(GetMapping.class).value())
+        .containsExactly("/tenant/open-status");
+  }
+
+  @Test
+  void openStatusDelegaParaOServicoComTenantEData() {
+    when(tenantRepository.existsById(tenantId)).thenReturn(true);
+    StatusDeFuncionamentoResponse esperado = new StatusDeFuncionamentoResponse();
+    esperado.open = false;
+    when(servicoStatusDeFuncionamento.consultar(tenantId, LocalDate.of(2026, 12, 25))).thenReturn(esperado);
+
+    ResponseEntity<StatusDeFuncionamentoResponse> r =
+        controller.consultarStatusDeFuncionamento(tenantId.toString(), "2026-12-25");
+
+    assertThat(r.getStatusCode()).isEqualTo(HttpStatus.OK);
+    assertThat(r.getBody()).isSameAs(esperado);
+  }
+
+  @Test
+  void openStatusDeSalaoInexistenteDa404() {
+    when(tenantRepository.existsById(tenantId)).thenReturn(false);
+
+    ResponseEntity<StatusDeFuncionamentoResponse> r =
+        controller.consultarStatusDeFuncionamento(tenantId.toString(), "2026-12-25");
+
+    assertThat(r.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    verify(servicoStatusDeFuncionamento, never()).consultar(any(), any());
+  }
+
+  @Test
+  void openStatusComDataInvalidaEhErroDoClienteENao500() {
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> controller.consultarStatusDeFuncionamento(tenantId.toString(), "25/12/2026"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("AAAA-MM-DD");
   }
 
   // ─── contrato de classe ─────────────────────────────────────────────────
