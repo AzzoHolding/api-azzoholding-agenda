@@ -46,6 +46,10 @@ public interface TenantSpecialClosureDateRepository
   /** Fechamentos de parte do dia (com inicio e fim) numa data, do salao e de profissionais. */
   List<TenantSpecialClosureDate> findByTenantIdAndClosureDateAndAllDayFalse(UUID tenantId, LocalDate closureDate);
 
+  /** Fechamentos do dia inteiro do salao (sem profissional) numa data; usado pelo status de funcionamento. */
+  List<TenantSpecialClosureDate> findByTenantIdAndClosureDateAndAllDayTrueAndProfessionalIdIsNull(
+      UUID tenantId, LocalDate closureDate);
+
   boolean existsByTenantIdAndClosureDateAndAllDayTrueAndProfessionalIdIsNull(
       UUID tenantId, LocalDate closureDate);
 
