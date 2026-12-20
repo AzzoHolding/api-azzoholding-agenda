@@ -56,6 +56,25 @@ public final class SalonDtos {
 
     /** So leitura: o limite total de trocas. Ignorado na gravacao. */
     public int documentChangeLimit;
+
+    /**
+     * Comodidades do salao. Ausente (null) na gravacao = nao mexe (quem grava o perfil sem conhecer o
+     * campo nao apaga o que o dono marcou).
+     */
+    public Amenities amenities;
+  }
+
+  /**
+   * Comodidades do salao (20/12/2026). Cada campo null = "o salao nao informou", que e diferente de
+   * false. Tolerancia de atraso em minutos, de 0 a 120.
+   */
+  public static class Amenities {
+    public Boolean hasParking;
+    public Boolean acceptsCreditCard;
+    public Boolean acceptsDebitCard;
+    public Integer lateToleranceMinutes;
+    public Boolean acceptsChildren;
+    public Boolean hasAccessibilityRamp;
   }
 
   public static class PublicSalonProfile {

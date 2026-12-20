@@ -98,6 +98,25 @@ public class Tenant {
   @Column(name = "onboarding_skipped", nullable = false)
   private Boolean onboardingSkipped = false;
 
+  // Comodidades (V192, 20/12/2026). NULL = o salao nao informou; nao confundir com "nao".
+  @Column(name = "has_parking")
+  private Boolean hasParking;
+
+  @Column(name = "accepts_credit_card")
+  private Boolean acceptsCreditCard;
+
+  @Column(name = "accepts_debit_card")
+  private Boolean acceptsDebitCard;
+
+  @Column(name = "late_tolerance_minutes")
+  private Integer lateToleranceMinutes;
+
+  @Column(name = "accepts_children")
+  private Boolean acceptsChildren;
+
+  @Column(name = "has_accessibility_ramp")
+  private Boolean hasAccessibilityRamp;
+
   @Column(name = "onboarding_completed_at")
   private LocalDateTime onboardingCompletedAt;
 
