@@ -1243,7 +1243,9 @@ class ServicoAgendamentosTest {
     @Test
     @DisplayName("presenca confirmada promove PENDING para CONFIRMED")
     void presencaPromovePendingParaConfirmed() {
-      Agendamento a = agendamentoExistente(StatusAgendamento.PENDING, LocalDate.now(ZONE_BR), "10:00", "10:30");
+      // Amanha: antes do horario, "Compareceu" so confirma e grava a presenca.
+      Agendamento a =
+          agendamentoExistente(StatusAgendamento.PENDING, LocalDate.now(ZONE_BR).plusDays(1), "10:00", "10:30");
       when(agendamentoRepository.findByIdAndTenantId(a.getId(), tenantId)).thenReturn(Optional.of(a));
       lenient().when(clienteRepository.findByIdAndTenantId(clientId, tenantId)).thenReturn(Optional.empty());
       lenient()
@@ -1254,13 +1256,57 @@ class ServicoAgendamentosTest {
       AgendamentoResponse response = service.registrarPresenca(a.getId(), true);
 
       assertThat(response.status).isEqualTo("CONFIRMED");
+      verify(servicoComanda, never()).abrir(any());
     }
 
     @Test
-    @DisplayName("presenca confirmada em agendamento ja CONFIRMED grava a presenca e nao muda o status")
-    void presencaEmConfirmedGravaAPresencaSemMudarStatus() {
+    @DisplayName("compareceu com o horario ja passado inicia o atendimento e abre a comanda, sem lancar receita")
+    void presencaDepoisDoHorarioAbreAComanda() {
+      for (StatusAgendamento inicial : List.of(StatusAgendamento.PENDING, StatusAgendamento.CONFIRMED)) {
+        Agendamento a =
+            agendamentoExistente(inicial, LocalDate.now(ZONE_BR).minusDays(1), "10:00", "10:30");
+        UUID comandaId = UUID.randomUUID();
+        when(agendamentoRepository.findByIdAndTenantId(a.getId(), tenantId)).thenReturn(Optional.of(a));
+        when(comandaRepository.existsByAppointmentIdAndTenantId(a.getId(), tenantId)).thenReturn(false);
+        ComandaDtos.ComandaResponse aberta = new ComandaDtos.ComandaResponse();
+        aberta.id = comandaId.toString();
+        when(servicoComanda.abrir(any())).thenReturn(aberta);
+
+        AgendamentoResponse response = service.registrarPresenca(a.getId(), true);
+
+        assertThat(response.status).isEqualTo("IN_PROGRESS");
+        assertThat(response.comandaId).isEqualTo(comandaId.toString());
+        assertThat(a.getPresencaConfirmadaEm()).isNotNull();
+        verify(servicoComanda).adicionarItemDoAgendamento(eq(comandaId), any());
+        verify(servicoComanda, never()).fechar(any());
+        verify(transacaoRepository, never()).save(any());
+      }
+    }
+
+    @Test
+    @DisplayName("compareceu com comanda ja existente devolve a mesma, sem abrir outra")
+    void presencaReaproveitaAComandaExistente() {
       Agendamento a =
           agendamentoExistente(StatusAgendamento.CONFIRMED, LocalDate.now(ZONE_BR).minusDays(1), "10:00", "10:30");
+      when(agendamentoRepository.findByIdAndTenantId(a.getId(), tenantId)).thenReturn(Optional.of(a));
+      when(comandaRepository.existsByAppointmentIdAndTenantId(a.getId(), tenantId)).thenReturn(true);
+      Comanda comanda = new Comanda();
+      comanda.setId(UUID.randomUUID());
+      comanda.setStatus(Comanda.STATUS_ABERTA);
+      when(comandaRepository.findFirstByAppointmentAndTenant(a.getId(), tenantId))
+          .thenReturn(Optional.of(comanda));
+
+      AgendamentoResponse response = service.registrarPresenca(a.getId(), true);
+
+      assertThat(response.comandaId).isEqualTo(comanda.getId().toString());
+      verify(servicoComanda, never()).abrir(any());
+    }
+
+    @Test
+    @DisplayName("compareceu antes do horario grava a presenca, nao muda o status e nao abre comanda")
+    void presencaAntesDoHorarioSoGravaAPresenca() {
+      Agendamento a =
+          agendamentoExistente(StatusAgendamento.CONFIRMED, LocalDate.now(ZONE_BR).plusDays(1), "10:00", "10:30");
       when(agendamentoRepository.findByIdAndTenantId(a.getId(), tenantId)).thenReturn(Optional.of(a));
       lenient().when(clienteRepository.findByIdAndTenantId(clientId, tenantId)).thenReturn(Optional.empty());
       lenient()
@@ -1272,6 +1318,7 @@ class ServicoAgendamentosTest {
 
       assertThat(a.getStatus()).isEqualTo(StatusAgendamento.CONFIRMED);
       assertThat(a.getPresencaConfirmadaEm()).isNotNull();
+      verify(servicoComanda, never()).abrir(any());
     }
 
     @Test

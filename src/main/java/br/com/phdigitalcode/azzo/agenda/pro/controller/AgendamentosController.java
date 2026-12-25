@@ -331,7 +331,7 @@ public class AgendamentosController {
       throw new ApiClientErrorException(
           "Campo attended é obrigatório", HttpStatus.BAD_REQUEST.value());
     }
-    return servicoAgendamentos.registrarPresenca(id, request.attended);
+    return servicoAgendamentos.registrarPresenca(id, request.attended, request.justificativaInicio);
   }
 
   @PatchMapping("/{id}")

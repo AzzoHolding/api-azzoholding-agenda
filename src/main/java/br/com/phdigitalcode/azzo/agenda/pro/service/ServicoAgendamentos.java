@@ -895,7 +895,20 @@ public class ServicoAgendamentos {
 
   @Transactional
   public AgendamentoResponse registrarPresenca(UUID id, boolean attended) {
+    return registrarPresenca(id, attended, null);
+  }
+
+  /**
+   * "Compareceu" com o horario ja passado inicia o atendimento, e iniciar abre a comanda (decisao do
+   * dono, 25/12/2026). Antes so gravava a presenca: o atendimento saia da faixa "Presenca a confirmar"
+   * sem comanda, e nada lembrava o salao de cobrar. Antes do horario, segue so gravando a presenca.
+   * A receita continua entrando apenas quando a comanda e fechada no PDV.
+   */
+  @Transactional
+  public AgendamentoResponse registrarPresenca(UUID id, boolean attended, String justificativaInicio) {
     UUID tenantId = contextoTenant.obterTenantIdOuFalhar();
+    // Mesma trava da mudanca de status: dois "Compareceu" simultaneos abririam duas comandas.
+    agendamentoQueryRepository.lockAppointmentStatusChange(tenantId, id);
     Agendamento a =
         agendamentoRepository
             .findByIdAndTenantId(id, tenantId)
@@ -910,8 +923,7 @@ public class ServicoAgendamentos {
         StatusAgendamento.validarTransicao(a.getStatus(), StatusAgendamento.CONFIRMED);
         a.setStatus(StatusAgendamento.CONFIRMED);
       }
-      // se ja CONFIRMED, nenhuma acao de status: a presenca fica registrada (V190) e o atendimento sai da faixa
-      // "Presenca a confirmar"; concluir o atendimento e da comanda.
+      // A presenca fica registrada (V190) e o atendimento sai da faixa "Presenca a confirmar".
       a.setPresencaConfirmadaEm(Instant.now());
     } else {
       StatusAgendamento.validarTransicao(a.getStatus(), StatusAgendamento.NO_SHOW);
@@ -934,7 +946,27 @@ public class ServicoAgendamentos {
             "appointmentId", a.getId(),
             "attended", attended,
             "status", a.getStatus()));
+
+    if (attended && a.getStatus() == StatusAgendamento.CONFIRMED && horarioJaPassou(a)) {
+      AgendamentoResponse resposta =
+          atualizarStatus(
+              id, StatusAgendamento.IN_PROGRESS.name(), null, null, justificativaInicio);
+      // Comanda que ja existia nao e aberta de novo; a tela precisa dela para o "Cobrar no PDV".
+      if (resposta.comandaId == null) {
+        comandaRepository
+            .findFirstByAppointmentAndTenant(id, tenantId)
+            .ifPresent(c -> resposta.comandaId = c.getId().toString());
+      }
+      return resposta;
+    }
     return toResponse(a);
+  }
+
+  /** O horario de inicio ja passou, no fuso do salao? Sem data ou hora, nao da para afirmar. */
+  private boolean horarioJaPassou(Agendamento a) {
+    if (a.getDate() == null || a.getStartTime() == null || a.getStartTime().isBlank()) return false;
+    LocalTime inicio = parseTimeOrThrow(a.getStartTime());
+    return a.getDate().atTime(inicio).atZone(ZONE_BR).isBefore(ZonedDateTime.now(ZONE_BR));
   }
 
   private PendingAttendanceResponse toPendingAttendanceResponse(UUID tenantId, Agendamento a) {
