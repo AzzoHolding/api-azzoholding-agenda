@@ -13,10 +13,10 @@ import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 
-import br.com.phdigitalcode.azzo.agenda.pro.dto.assistant.AssistantMessageRequest;
 import br.com.phdigitalcode.azzo.agenda.pro.dto.assistant.AssistantMessageResponse;
+import br.com.phdigitalcode.azzo.agenda.pro.entity.enums.ChatChannel;
 import br.com.phdigitalcode.azzo.agenda.pro.entity.enums.ChatMessageStatus;
-import br.com.phdigitalcode.azzo.agenda.pro.integration.AssistantApiClient;
+import br.com.phdigitalcode.azzo.agenda.pro.service.AtendimentoAutomatico;
 import br.com.phdigitalcode.azzo.agenda.pro.service.AfterCommitExecutor;
 import br.com.phdigitalcode.azzo.agenda.pro.service.ChatService;
 import br.com.phdigitalcode.azzo.agenda.pro.service.channel.AreaDaClienteCommunicationChannelAdapter;
@@ -42,12 +42,12 @@ public class ChatDaArea {
   private final NamedParameterJdbcTemplate jdbc;
   private final ContasDaCliente contas;
   private final ChatService chat;
-  private final AssistantApiClient assistente;
+  private final AtendimentoAutomatico assistente;
   private final AfterCommitExecutor depoisDoCommit;
   private final AcessoDeSaude acesso;
   private final LinksDaCliente links;
 
-  public ChatDaArea(NamedParameterJdbcTemplate jdbc, ContasDaCliente contas, ChatService chat, AssistantApiClient assistente,
+  public ChatDaArea(NamedParameterJdbcTemplate jdbc, ContasDaCliente contas, ChatService chat, AtendimentoAutomatico assistente,
       AfterCommitExecutor depoisDoCommit, AcessoDeSaude acesso, LinksDaCliente links) {
     this.links = links;
     this.jdbc = jdbc;
@@ -112,7 +112,7 @@ public class ChatDaArea {
     ChatMessageStatus status = ChatMessageStatus.SENT;
     String erro = null;
     try {
-      AssistantMessageResponse r = assistente.processarMensagem(tenantId.toString(), identificador, nome, new AssistantMessageRequest(texto));
+      AssistantMessageResponse r = assistente.responder(tenantId, clientId, ChatChannel.AREA_CLIENTE, identificador, nome, texto);
       resposta = r == null || r.reply == null || r.reply.isBlank() ? null : r.reply.strip();
       if (resposta == null) return;
     } catch (RuntimeException e) {

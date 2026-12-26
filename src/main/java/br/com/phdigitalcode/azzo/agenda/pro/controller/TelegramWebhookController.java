@@ -14,16 +14,15 @@ import org.springframework.web.bind.annotation.RestController;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import br.com.phdigitalcode.azzo.agenda.pro.dto.assistant.AssistantMessageRequest;
 import br.com.phdigitalcode.azzo.agenda.pro.dto.assistant.AssistantMessageResponse;
 import br.com.phdigitalcode.azzo.agenda.pro.entity.Tenant;
 import br.com.phdigitalcode.azzo.agenda.pro.entity.TenantTelegramConfig;
 import br.com.phdigitalcode.azzo.agenda.pro.entity.enums.ChatChannel;
 import br.com.phdigitalcode.azzo.agenda.pro.entity.enums.ChatMessageStatus;
-import br.com.phdigitalcode.azzo.agenda.pro.integration.AssistantApiClient;
 import br.com.phdigitalcode.azzo.agenda.pro.repository.TenantRepository;
 import br.com.phdigitalcode.azzo.agenda.pro.repository.TenantTelegramConfigRepository;
 import br.com.phdigitalcode.azzo.agenda.pro.security.WebhookVerifyTokenHashService;
+import br.com.phdigitalcode.azzo.agenda.pro.service.AtendimentoAutomatico;
 import br.com.phdigitalcode.azzo.agenda.pro.service.ChatService;
 import br.com.phdigitalcode.azzo.agenda.pro.service.ServicoOptOutDoTitular;
 import br.com.phdigitalcode.azzo.agenda.pro.service.channel.ChannelSendCommand;
@@ -57,7 +56,7 @@ public class TelegramWebhookController {
   private final CommunicationChannelDispatcher communicationChannelDispatcher;
   private final ChatService chatService;
   private final ObjectMapper objectMapper;
-  private final AssistantApiClient assistantApiClient;
+  private final AtendimentoAutomatico atendimentoAutomatico;
   private final ServicoOptOutDoTitular servicoOptOut;
 
   public TelegramWebhookController(
@@ -67,7 +66,7 @@ public class TelegramWebhookController {
       CommunicationChannelDispatcher communicationChannelDispatcher,
       ChatService chatService,
       ObjectMapper objectMapper,
-      AssistantApiClient assistantApiClient,
+      AtendimentoAutomatico atendimentoAutomatico,
       ServicoOptOutDoTitular servicoOptOut) {
     this.tenantRepository = tenantRepository;
     this.tenantTelegramConfigRepository = tenantTelegramConfigRepository;
@@ -75,7 +74,7 @@ public class TelegramWebhookController {
     this.communicationChannelDispatcher = communicationChannelDispatcher;
     this.chatService = chatService;
     this.objectMapper = objectMapper;
-    this.assistantApiClient = assistantApiClient;
+    this.atendimentoAutomatico = atendimentoAutomatico;
     this.servicoOptOut = servicoOptOut;
   }
 
@@ -203,8 +202,8 @@ public class TelegramWebhookController {
     String outboundErrorCode = null;
     String outboundErrorMessage = null;
     try {
-      AssistantMessageResponse assistantResponse = assistantApiClient.processarMensagem(
-          tenant.getId().toString(), chatId, contactName, new AssistantMessageRequest(content));
+      AssistantMessageResponse assistantResponse = atendimentoAutomatico.responder(
+          tenant.getId(), inbound.client.getId(), ChatChannel.TELEGRAM, chatId, contactName, content);
       outboundReply = normalizeAssistantReply(assistantResponse);
       if (outboundReply == null) {
         response.status = "IGNORED";

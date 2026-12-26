@@ -283,6 +283,13 @@ app:
       base-url: ${ASSISTANT_API_URL:http://localhost:8081}
       connect-timeout-ms: ${ASSISTANT_API_CONNECT_TIMEOUT:5000}
       read-timeout-ms: ${ASSISTANT_API_READ_TIMEOUT:15000}
+    # Agente novo (repositorio agente): responde no lugar do api_assistant nos saloes ligados na gestao. Sem URL ou sem
+    # chave ele fica indisponivel: a gestao nao consegue ligar e todo salao segue no api_assistant.
+    agente-api:
+      base-url: ${AGENTE_API_URL:}
+      chave: ${AGENTE_CHAVE_SERVICO:}
+      connect-timeout-ms: ${AGENTE_API_CONNECT_TIMEOUT:5000}
+      read-timeout-ms: ${AGENTE_API_READ_TIMEOUT:15000}
     # WhatsApp/Telegram nao tinham timeout dedicado no original (java.net.http.HttpClient com
     # Duration fixo no codigo — 10s connect, 20s read para ambos) — expostos aqui como properties
     # configuraveis mantendo o mesmo default.

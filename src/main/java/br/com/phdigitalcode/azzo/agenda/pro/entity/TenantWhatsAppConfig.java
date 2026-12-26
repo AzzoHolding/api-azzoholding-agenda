@@ -54,6 +54,13 @@ public class TenantWhatsAppConfig {
   @Column(name = "whatsapp_enabled", nullable = false)
   private boolean whatsappEnabled = false;
 
+  /**
+   * Quem responde a cliente deste salao: {@code false} = {@code api_assistant}; {@code true} = agente novo. So a
+   * gestao muda ({@code /api/v1/admin/system/agente}); vale para WhatsApp, Telegram e chat da area da cliente.
+   */
+  @Column(name = "agente_ativo", nullable = false)
+  private boolean agenteAtivo = false;
+
   @Column(name = "whatsapp_onboarding_status", nullable = false)
   private String whatsappOnboardingStatus = "NOT_STARTED";
 

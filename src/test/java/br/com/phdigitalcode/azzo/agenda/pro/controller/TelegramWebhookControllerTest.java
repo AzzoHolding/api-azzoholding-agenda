@@ -72,7 +72,11 @@ class TelegramWebhookControllerTest {
         communicationChannelDispatcher,
         chatService,
         new ObjectMapper(),
-        assistantApiClient,
+        new br.com.phdigitalcode.azzo.agenda.pro.service.AtendimentoAutomatico(
+            mock(br.com.phdigitalcode.azzo.agenda.pro.repository.TenantWhatsAppConfigRepository.class), assistantApiClient,
+            mock(br.com.phdigitalcode.azzo.agenda.pro.integration.AgenteApiClient.class),
+            mock(br.com.phdigitalcode.azzo.agenda.pro.service.RespostaAoLembrete.class),
+            mock(br.com.phdigitalcode.azzo.agenda.pro.service.NotificationPublisher.class)),
         servicoOptOut);
 
     tenant = new Tenant();
