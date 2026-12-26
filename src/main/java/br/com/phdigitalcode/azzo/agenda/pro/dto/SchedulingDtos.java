@@ -251,6 +251,9 @@ public final class SchedulingDtos {
   public static class AttendanceRequest {
     @NotNull(message = "O campo attended é obrigatório")
     public Boolean attended;
+
+    /** "Compareceu" inicia o atendimento: com anamnese ou termo pendente que bloqueia, por que inicia assim. */
+    public String justificativaInicio;
   }
 
   /** Espelha {@code api/dto/PendingAttendanceResponse.java}. */
