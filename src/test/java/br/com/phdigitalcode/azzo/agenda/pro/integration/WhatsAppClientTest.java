@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
@@ -47,6 +48,37 @@ class WhatsAppClientTest {
     config.setWhatsappAccessTokenEnc("enc-token");
     config.setWhatsappPhoneNumberId("1234567890");
     return config;
+  }
+
+  @Test
+  void contaVindaDaConexaoComAMetaVaiNoTextoENoTemplate() {
+    TenantWhatsAppConfig config = configComToken();
+    config.setWhatsappBusinessAccountId("waba-nova");
+    config.setWhatsappTokenSource("EMBEDDED_CODE_EXCHANGE");
+    for (int i = 0; i < 2; i++) {
+      server.expect(requestTo("https://graph.facebook.com/v18.0/1234567890/messages"))
+          .andExpect(jsonPath("$.messaging_account_id").value("waba-nova"))
+          .andRespond(withSuccess("{\"messages\":[{\"id\":\"wamid.1\"}]}", MediaType.APPLICATION_JSON));
+    }
+
+    client.sendMessage(config, "5511999998888", "Ola!");
+    client.enviarTemplate(config, "5511999998888", "lembrete", "pt_BR", java.util.List.of("Ana"));
+
+    server.verify();
+  }
+
+  @Test
+  void contaDigitadaAMaoNaoVaiNoEnvio() {
+    TenantWhatsAppConfig config = configComToken();
+    config.setWhatsappBusinessAccountId("waba-digitada");
+    config.setWhatsappTokenSource("MANUAL");
+    server.expect(requestTo("https://graph.facebook.com/v18.0/1234567890/messages"))
+        .andExpect(jsonPath("$.messaging_account_id").doesNotExist())
+        .andRespond(withSuccess("{\"messages\":[{\"id\":\"wamid.1\"}]}", MediaType.APPLICATION_JSON));
+
+    client.sendMessage(config, "5511999998888", "Ola!");
+
+    server.verify();
   }
 
   @Test
