@@ -489,6 +489,50 @@ public class WhatsAppClient {
     }
   }
 
+  /** Um pedaco do consumo na Meta. {@code valor} e nulo quando ela nao informa (conta paga por um parceiro). */
+  public record PontoDeCusto(String categoria, String tipo, long quantidade, java.math.BigDecimal valor) {}
+
+  public record CustosDaMeta(String moeda, List<PontoDeCusto> pontos) {}
+
+  /**
+   * O que a Meta cobrou da conta do salao no periodo ({@code pricing_analytics}, mensagens entregues). O
+   * valor e aproximado, na moeda da conta, e so existe para a conta conectada hoje.
+   */
+  public CustosDaMeta consultarCustos(TenantWhatsAppConfig config, java.time.Instant inicio, java.time.Instant fim) {
+    String token = getTenantTokenOrFail(config);
+    String conta = config.getWhatsappBusinessAccountId();
+    if (conta == null || conta.isBlank()) {
+      throw new IllegalArgumentException("Conta comercial do WhatsApp não informada para o tenant");
+    }
+    try {
+      String body = restClient.get()
+          .uri(graphApiBase() + conta.trim() + "?fields=currency,pricing_analytics.start(" + inicio.getEpochSecond()
+              + ").end(" + fim.getEpochSecond()
+              + ").granularity(DAILY).metric_types(COST,VOLUME).dimensions(PRICING_CATEGORY,PRICING_TYPE)")
+          .header("Authorization", "Bearer " + token)
+          .retrieve()
+          .body(String.class);
+      JsonNode raiz = objectMapper.readTree(body);
+      List<PontoDeCusto> pontos = new java.util.ArrayList<>();
+      for (JsonNode grupo : raiz.path("pricing_analytics").path("data")) {
+        for (JsonNode p : grupo.path("data_points")) {
+          JsonNode valor = p.path("cost");
+          pontos.add(new PontoDeCusto(
+              firstNonBlankValue(texto(p.path("pricing_category")), "OUTRAS"),
+              texto(p.path("pricing_type")),
+              p.path("volume").asLong(),
+              valor.isNumber() ? valor.decimalValue() : null));
+        }
+      }
+      return new CustosDaMeta(texto(raiz.path("currency")), pontos);
+    } catch (RestClientResponseException e) {
+      throw new IllegalStateException(
+          extractErrorMessage(e.getResponseBodyAsString(), "Falha ao consultar os custos no WhatsApp"), e);
+    } catch (Exception e) {
+      throw new IllegalStateException("Falha ao consultar os custos no WhatsApp", e);
+    }
+  }
+
   private String texto(JsonNode node) {
     if (node == null || node.isNull()) return null;
     String valor = node.asText();
