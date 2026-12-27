@@ -67,6 +67,19 @@ public class WhatsAppClient {
     this.graphApiVersion = graphApiVersion == null || graphApiVersion.isBlank() ? "v18.0" : graphApiVersion.trim();
   }
 
+  /**
+   * Diz a Meta QUAL conta de mensagens envia (e paga). No modelo de contas de 09/2026 um numero pode ter
+   * varias; sem o parametro ela escolhe, e em 26/12/2026 escolheu a conta antiga do numero, que o token
+   * novo nao alcanca: "(#10) Viewer cannot access the provided Paid Message Account". So quando a conta
+   * veio da propria conexao com a Meta, junto com o token: a digitada a mao pode estar errada.
+   */
+  private static void indicarContaDeMensagens(Map<String, Object> payload, TenantWhatsAppConfig config) {
+    String conta = config.getWhatsappBusinessAccountId();
+    if (conta != null && !conta.isBlank() && "EMBEDDED_CODE_EXCHANGE".equals(config.getWhatsappTokenSource())) {
+      payload.put("messaging_account_id", conta.trim());
+    }
+  }
+
   public String sendMessage(TenantWhatsAppConfig config, String to, String message) {
     String token = getTenantTokenOrFail(config);
     String phoneNumberId = getPhoneNumberIdOrFail(config);
@@ -85,6 +98,7 @@ public class WhatsAppClient {
       Map<String, Object> payload = new HashMap<>();
       payload.put("messaging_product", "whatsapp");
       payload.put("to", normalizedDestination);
+      indicarContaDeMensagens(payload, config);
       payload.put("type", "text");
       payload.put("text", Map.of("body", message));
 
@@ -199,6 +213,7 @@ public class WhatsAppClient {
       Map<String, Object> payload = new HashMap<>();
       payload.put("messaging_product", "whatsapp");
       payload.put("to", normalizedDestination);
+      indicarContaDeMensagens(payload, config);
       payload.put("type", "template");
       Map<String, Object> template = new HashMap<>();
       template.put("name", templateName);
