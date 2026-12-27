@@ -80,6 +80,19 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessageEntity, 
   boolean existsByTenantIdAndClientIdAndDirectionAndCreatedAtAfter(
       UUID tenantId, UUID clientId, ChatMessageDirection direction, Instant instante);
 
+  /** Linhas {@code [canal, recebidas, enviadas, com falha]} do salao no periodo. */
+  @Query(
+      value =
+          "SELECT c.channel, COUNT(*) FILTER (WHERE m.direction = 'INBOUND'), "
+              + "COUNT(*) FILTER (WHERE m.direction = 'OUTBOUND' AND m.status <> 'FAILED'), "
+              + "COUNT(*) FILTER (WHERE m.direction = 'OUTBOUND' AND m.status = 'FAILED') "
+              + "FROM chat_messages m JOIN chat_conversations c ON c.id = m.conversation_id "
+              + "WHERE m.tenant_id = :tenantId AND m.created_at >= :inicio AND m.created_at < :fim "
+              + "GROUP BY c.channel ORDER BY COUNT(*) DESC",
+      nativeQuery = true)
+  List<Object[]> movimentoPorCanal(
+      @Param("tenantId") UUID tenantId, @Param("inicio") Instant inicio, @Param("fim") Instant fim);
+
   long countByTenantIdAndConversationId(UUID tenantId, UUID conversationId);
 
   Optional<ChatMessageEntity> findByTenantIdAndProviderMessageId(

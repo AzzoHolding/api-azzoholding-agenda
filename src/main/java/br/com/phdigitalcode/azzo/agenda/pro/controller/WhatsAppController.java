@@ -10,7 +10,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.phdigitalcode.azzo.agenda.pro.dto.CustosDoSalaoDtos;
 import br.com.phdigitalcode.azzo.agenda.pro.dto.TenantWhatsAppDtos;
+import br.com.phdigitalcode.azzo.agenda.pro.service.ServicoCustosDoSalao;
 import br.com.phdigitalcode.azzo.agenda.pro.service.ServicoTenantWhatsapp;
 import jakarta.validation.Valid;
 
@@ -21,8 +23,10 @@ import jakarta.validation.Valid;
 public class WhatsAppController {
 
   private final ServicoTenantWhatsapp servicoTenantWhatsapp;
+  private final ServicoCustosDoSalao servicoCustos;
 
-  public WhatsAppController(ServicoTenantWhatsapp servicoTenantWhatsapp) {
+  public WhatsAppController(ServicoTenantWhatsapp servicoTenantWhatsapp, ServicoCustosDoSalao servicoCustos) {
+    this.servicoCustos = servicoCustos;
     this.servicoTenantWhatsapp = servicoTenantWhatsapp;
   }
 
@@ -103,6 +107,12 @@ public class WhatsAppController {
   public TenantWhatsAppDtos.TestMessageResponse enviarMensagemTeste(
       @Valid @RequestBody TenantWhatsAppDtos.TestMessageRequest request) {
     return servicoTenantWhatsapp.enviarMensagemTeste(request);
+  }
+
+  /** Quanto o salao gastou com mensagens no mes ({@code AAAA-MM}; vazio = mes atual). */
+  @GetMapping("/custos")
+  public CustosDoSalaoDtos.Resumo custos(@RequestParam(name = "mes", required = false) String mes) {
+    return servicoCustos.doMes(mes);
   }
 
   @GetMapping("/embedded-signup/status")

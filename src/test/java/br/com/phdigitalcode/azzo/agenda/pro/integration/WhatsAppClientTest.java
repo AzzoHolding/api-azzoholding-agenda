@@ -68,6 +68,37 @@ class WhatsAppClientTest {
   }
 
   @Test
+  void leOsCustosDaContaNaMeta() {
+    TenantWhatsAppConfig config = configComToken();
+    config.setWhatsappBusinessAccountId("waba");
+    server.expect(requestTo("https://graph.facebook.com/v18.0/waba?fields=currency,pricing_analytics.start(100).end(200)"
+            + ".granularity(DAILY).metric_types(COST,VOLUME).dimensions(PRICING_CATEGORY,PRICING_TYPE)"))
+        .andExpect(header("Authorization", "Bearer plain-token"))
+        .andRespond(withSuccess("""
+            {"currency":"BRL","pricing_analytics":{"data":[{"data_points":[
+              {"pricing_category":"UTILITY","pricing_type":"REGULAR","volume":2,"cost":0.08},
+              {"pricing_category":"SERVICE","pricing_type":"FREE_CUSTOMER_SERVICE","volume":5}]}]},"id":"waba"}
+            """, MediaType.APPLICATION_JSON));
+
+    var custos = client.consultarCustos(config, java.time.Instant.ofEpochSecond(100), java.time.Instant.ofEpochSecond(200));
+
+    assertThat(custos.moeda()).isEqualTo("BRL");
+    assertThat(custos.pontos()).hasSize(2);
+    assertThat(custos.pontos().get(0).valor()).isEqualByComparingTo("0.08");
+    assertThat(custos.pontos().get(1).valor()).isNull();
+    server.verify();
+  }
+
+  @Test
+  void contaSemMovimentoNaMetaDevolveListaVazia() {
+    TenantWhatsAppConfig config = configComToken();
+    config.setWhatsappBusinessAccountId("waba");
+    server.expect(method(HttpMethod.GET)).andRespond(withSuccess("{\"id\":\"waba\"}", MediaType.APPLICATION_JSON));
+
+    assertThat(client.consultarCustos(config, java.time.Instant.EPOCH, java.time.Instant.now()).pontos()).isEmpty();
+  }
+
+  @Test
   void contaDigitadaAMaoNaoVaiNoEnvio() {
     TenantWhatsAppConfig config = configComToken();
     config.setWhatsappBusinessAccountId("waba-digitada");
