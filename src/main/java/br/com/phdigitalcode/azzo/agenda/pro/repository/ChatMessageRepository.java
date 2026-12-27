@@ -15,6 +15,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.phdigitalcode.azzo.agenda.pro.entity.ChatMessageEntity;
+import br.com.phdigitalcode.azzo.agenda.pro.entity.enums.ChatMessageDirection;
 
 /** Espelha {@code modules/chat/domain/repository/ChatMessageRepository.java}. */
 @Repository
@@ -74,6 +75,10 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessageEntity, 
       @Param("cursorCreatedAt") Instant cursorCreatedAt,
       @Param("cursorId") UUID cursorId,
       Pageable pageable);
+
+  /** O salao (assistente, agente ou pessoa) ja escreveu para o cliente depois deste instante? */
+  boolean existsByTenantIdAndClientIdAndDirectionAndCreatedAtAfter(
+      UUID tenantId, UUID clientId, ChatMessageDirection direction, Instant instante);
 
   long countByTenantIdAndConversationId(UUID tenantId, UUID conversationId);
 

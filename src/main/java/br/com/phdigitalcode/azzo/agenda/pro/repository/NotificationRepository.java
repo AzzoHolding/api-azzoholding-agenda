@@ -52,6 +52,20 @@ public interface NotificationRepository
   /** O indice unico uq_notifications_appointment_channel_destination, sem janela de tempo. */
   boolean existsByAppointmentIdAndChannelAndDestination(UUID appointmentId, String channel, String destination);
 
+  /** Avisos enviados destes canais sobre atendimentos do cliente que ainda vao acontecer, o mais novo primeiro. */
+  @Query(
+      "select n from Notification n where n.tenantId = :tenantId and n.channel in :channels "
+          + "and n.status = :status and n.sentAt is not null and n.appointmentId in ("
+          + "select a.id from Agendamento a where a.tenantId = :tenantId and a.clientId = :clientId "
+          + "and a.date >= :hoje and a.status in :situacoes) order by n.sentAt desc")
+  List<Notification> enviadasDeAtendimentosFuturos(
+      @Param("tenantId") UUID tenantId,
+      @Param("clientId") UUID clientId,
+      @Param("channels") List<String> channels,
+      @Param("status") StatusNotification status,
+      @Param("hoje") java.time.LocalDate hoje,
+      @Param("situacoes") List<br.com.phdigitalcode.azzo.agenda.pro.entity.enums.StatusAgendamento> situacoes);
+
   @Query(
       "select (count(n) > 0) from Notification n where n.tenantId = :tenantId "
           + "and n.appointmentId = :appointmentId and n.channel in :channels "

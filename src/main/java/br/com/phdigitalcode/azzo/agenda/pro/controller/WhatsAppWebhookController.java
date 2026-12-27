@@ -35,16 +35,15 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
-import br.com.phdigitalcode.azzo.agenda.pro.dto.assistant.AssistantMessageRequest;
 import br.com.phdigitalcode.azzo.agenda.pro.dto.assistant.AssistantMessageResponse;
 import br.com.phdigitalcode.azzo.agenda.pro.entity.Cliente;
 import br.com.phdigitalcode.azzo.agenda.pro.entity.ReactivationConsentHistoryEntity;
 import br.com.phdigitalcode.azzo.agenda.pro.entity.Tenant;
 import br.com.phdigitalcode.azzo.agenda.pro.entity.TenantWhatsAppConfig;
 import br.com.phdigitalcode.azzo.agenda.pro.entity.WhatsAppBookingReactivationCycleEntity;
+import br.com.phdigitalcode.azzo.agenda.pro.entity.enums.ChatChannel;
 import br.com.phdigitalcode.azzo.agenda.pro.entity.enums.ChatMessageStatus;
 import br.com.phdigitalcode.azzo.agenda.pro.entity.enums.StatusNotification;
-import br.com.phdigitalcode.azzo.agenda.pro.integration.AssistantApiClient;
 import br.com.phdigitalcode.azzo.agenda.pro.integration.WhatsAppClient;
 import br.com.phdigitalcode.azzo.agenda.pro.repository.ClienteRepository;
 import br.com.phdigitalcode.azzo.agenda.pro.repository.ReactivationConsentHistoryRepository;
@@ -52,6 +51,7 @@ import br.com.phdigitalcode.azzo.agenda.pro.repository.TenantRepository;
 import br.com.phdigitalcode.azzo.agenda.pro.repository.TenantWhatsAppConfigRepository;
 import br.com.phdigitalcode.azzo.agenda.pro.repository.WhatsAppBookingReactivationCycleRepository;
 import br.com.phdigitalcode.azzo.agenda.pro.security.WebhookVerifyTokenHashService;
+import br.com.phdigitalcode.azzo.agenda.pro.service.AtendimentoAutomatico;
 import br.com.phdigitalcode.azzo.agenda.pro.service.ServicoStatusDeEntrega;
 import br.com.phdigitalcode.azzo.agenda.pro.service.ChatMessageStatusService;
 import br.com.phdigitalcode.azzo.agenda.pro.service.ChatService;
@@ -91,7 +91,7 @@ public class WhatsAppWebhookController {
   private final ChatMessageStatusService chatMessageStatusService;
   private final ChatService chatService;
   private final WhatsAppBookingReactivationService whatsAppBookingReactivationService;
-  private final AssistantApiClient assistantApiClient;
+  private final AtendimentoAutomatico atendimentoAutomatico;
   private final ObjectMapper objectMapper;
   private final ReactivationConsentHistoryRepository consentHistoryRepository;
   private final WhatsAppBookingReactivationCycleRepository reactivationCycleRepository;
@@ -123,7 +123,7 @@ public class WhatsAppWebhookController {
       ChatMessageStatusService chatMessageStatusService,
       ChatService chatService,
       WhatsAppBookingReactivationService whatsAppBookingReactivationService,
-      AssistantApiClient assistantApiClient,
+      AtendimentoAutomatico atendimentoAutomatico,
       ObjectMapper objectMapper,
       ReactivationConsentHistoryRepository consentHistoryRepository,
       WhatsAppBookingReactivationCycleRepository reactivationCycleRepository,
@@ -141,7 +141,7 @@ public class WhatsAppWebhookController {
     this.chatMessageStatusService = chatMessageStatusService;
     this.chatService = chatService;
     this.whatsAppBookingReactivationService = whatsAppBookingReactivationService;
-    this.assistantApiClient = assistantApiClient;
+    this.atendimentoAutomatico = atendimentoAutomatico;
     this.objectMapper = objectMapper;
     this.consentHistoryRepository = consentHistoryRepository;
     this.reactivationCycleRepository = reactivationCycleRepository;
@@ -527,8 +527,8 @@ public class WhatsAppWebhookController {
             tenant.getId(), maskPhone(fromPhone), providerInboundMessageId, body);
       }
 
-      AssistantMessageResponse assistantResponse = assistantApiClient.processarMensagem(
-          tenant.getId().toString(), fromPhone, contactName, new AssistantMessageRequest(body));
+      AssistantMessageResponse assistantResponse = atendimentoAutomatico.responder(
+          tenant.getId(), inbound.client.getId(), ChatChannel.WHATSAPP, fromPhone, contactName, body);
       assistenteRespondeu = true;
 
       LOG.info(
