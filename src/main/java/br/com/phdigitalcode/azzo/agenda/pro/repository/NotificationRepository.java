@@ -113,6 +113,19 @@ public interface NotificationRepository
           + "where n.tenantId = :tenantId and n.viewedAt is null")
   long markAllViewedByTenant(@Param("tenantId") UUID tenantId, @Param("viewedAt") Instant viewedAt);
 
+  /** O mesmo recorte de {@code NotificationSpecifications.doProfissional}. */
+  @Modifying
+  @Transactional
+  @Query(
+      "update Notification n set n.viewedAt = :viewedAt "
+          + "where n.tenantId = :tenantId and n.viewedAt is null "
+          + "and (n.professionalId = :professionalId or n.appointmentId in "
+          + "(select a.id from Agendamento a where a.tenantId = :tenantId and a.professionalId = :professionalId))")
+  long markAllViewedByProfessional(
+      @Param("tenantId") UUID tenantId,
+      @Param("professionalId") UUID professionalId,
+      @Param("viewedAt") Instant viewedAt);
+
   /**
    * Notificacoes para o MESMO numero que nao estao ligadas a agendamento do cliente (erro de
    * entrega, alerta). {@code telefone} e DDD + numero; compara pelo fim, com ou sem 55 e mascara.

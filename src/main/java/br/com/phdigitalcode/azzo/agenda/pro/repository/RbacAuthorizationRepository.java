@@ -43,7 +43,7 @@ public class RbacAuthorizationRepository {
             INSERT INTO role_permissions (role_id, permission_id)
             SELECT :roleId, p.id
             FROM permissions p
-            WHERE p.code IN ('professional:read', 'appointment:read', 'appointment:write')
+            WHERE p.code IN ('professional:read', 'appointment:read', 'appointment:write', 'notification:read')
             ON CONFLICT (role_id, permission_id) DO NOTHING
             """)
         .setParameter("roleId", roleId)
