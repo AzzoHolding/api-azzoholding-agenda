@@ -477,6 +477,55 @@ class NotificationServiceTest {
     assertThat(service.marcarTodasComoVisualizadas()).isEqualTo(4L);
   }
 
+  @Test
+  void profissionalMarcaTodasSoAsDela() {
+    UUID professionalId = entrarComoProfissional();
+    when(notificationRepository.markAllViewedByProfessional(eq(tenantId), eq(professionalId), any())).thenReturn(2L);
+
+    assertThat(service.marcarTodasComoVisualizadas()).isEqualTo(2L);
+    verify(notificationRepository, never()).markAllViewedByTenant(any(), any());
+  }
+
+  @Test
+  void profissionalSemCadastroNaoMarcaNenhuma() {
+    when(authenticatedUser.temRole("PROFESSIONAL")).thenReturn(true);
+
+    assertThat(service.marcarTodasComoVisualizadas()).isZero();
+    verify(notificationRepository, never()).markAllViewedByTenant(any(), any());
+  }
+
+  @Test
+  void profissionalSoMarcaADoProprioAgendamento() {
+    UUID professionalId = entrarComoProfissional();
+    UUID id = UUID.randomUUID();
+    Notification n = notificacao(Instant.now());
+    n.setProfessionalId(null);
+    n.setAppointmentId(UUID.randomUUID());
+    Agendamento agendamento = new Agendamento();
+    agendamento.setProfessionalId(UUID.randomUUID());
+    when(notificationRepository.findByIdAndTenantId(id, tenantId)).thenReturn(java.util.Optional.of(n));
+    when(agendamentoRepository.findByIdAndTenantId(n.getAppointmentId(), tenantId))
+        .thenReturn(java.util.Optional.of(agendamento));
+
+    assertThat(service.marcarComoVisualizada(id)).isFalse();
+    assertThat(n.getViewedAt()).isNull();
+
+    agendamento.setProfessionalId(professionalId);
+    assertThat(service.marcarComoVisualizada(id)).isTrue();
+    assertThat(n.getViewedAt()).isNotNull();
+  }
+
+  private UUID entrarComoProfissional() {
+    UUID userId = UUID.randomUUID();
+    Profissional profissional = new Profissional();
+    profissional.setId(UUID.randomUUID());
+    when(authenticatedUser.temRole("PROFESSIONAL")).thenReturn(true);
+    when(authenticatedUser.idOuNulo()).thenReturn(userId);
+    when(profissionalRepository.findByTenantIdAndUserId(tenantId, userId))
+        .thenReturn(java.util.Optional.of(profissional));
+    return profissional.getId();
+  }
+
   private Notification notificacao(Instant createdAt) {
     Notification n = new Notification();
     n.setId(UUID.randomUUID());

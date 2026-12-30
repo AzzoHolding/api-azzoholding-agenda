@@ -229,7 +229,7 @@ public class NotificationService {
     UUID tenantId = contextoTenant.obterTenantIdOuFalhar();
     Notification notification =
         notificationRepository.findByIdAndTenantId(notificationId, tenantId).orElse(null);
-    if (notification == null) {
+    if (notification == null || !podeMarcar(tenantId, notification)) {
       LOG.warn(
           "notifications.markViewed.notFound {}",
           CorrelatedLogging.context("tenantId", tenantId, "notificationId", notificationId));
@@ -251,7 +251,17 @@ public class NotificationService {
   @Transactional
   public long marcarTodasComoVisualizadas() {
     UUID tenantId = contextoTenant.obterTenantIdOuFalhar();
-    long updated = notificationRepository.markAllViewedByTenant(tenantId, Instant.now());
+    long updated;
+    if (isProfessionalRole()) {
+      // So as dele: marcar as do salao inteiro apagaria o aviso de nao lida do dono.
+      UUID professionalId = resolverProfissionalDoUsuarioLogado(tenantId);
+      updated =
+          professionalId == null
+              ? 0
+              : notificationRepository.markAllViewedByProfessional(tenantId, professionalId, Instant.now());
+    } else {
+      updated = notificationRepository.markAllViewedByTenant(tenantId, Instant.now());
+    }
     LOG.info(
         "notifications.markAllViewed.completed {}",
         CorrelatedLogging.context("tenantId", tenantId, "updated", updated));
@@ -301,6 +311,16 @@ public class NotificationService {
     response.viewed = notification.getViewedAt() != null;
     response.createdAt = notification.getCreatedAt() != null ? notification.getCreatedAt().toString() : null;
     return response;
+  }
+
+  /** A profissional so marca o que a listagem mostra a ela; para o resto, "nao encontrada". */
+  private boolean podeMarcar(UUID tenantId, Notification notification) {
+    if (!isProfessionalRole()) return true;
+    UUID professionalId = resolverProfissionalDoUsuarioLogado(tenantId);
+    return professionalId != null
+        && (professionalId.equals(notification.getProfessionalId())
+            || professionalId.equals(
+                resolverProfissionalDoAgendamento(tenantId, notification.getAppointmentId())));
   }
 
   private boolean isProfessionalRole() {
